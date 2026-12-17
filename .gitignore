@@ -1,0 +1,21 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+app/.env
+app/.env.*
+!app/.env.example
+
+# Build / local dependencies
+app/node_modules/
+app/dist/
+app/.vite/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Android signing material and local TWA build output
+*.jks
+*.keystore
+android-twa/
+.bubblewrap/
