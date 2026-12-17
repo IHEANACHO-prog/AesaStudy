@@ -24,7 +24,6 @@ The app is installable from the browser as a Progressive Web App (PWA) on Androi
 - **Self-Assessment:** Practice questions with answers checked on submission
 - **Timed Examinations:** Start, submit and review exams, with results stored per student
 - **Student and Instructor Roles:** Separate dashboards and permissions
-- **Admin Tools:** User management for administrators
 - **Dark and Light Mode:** Switch themes from the dashboard
 - **Offline Shell:** The app loads its core screens without a connection after the first visit
 
@@ -108,8 +107,14 @@ The site URL is case-sensitive: the path is `/AesaStudy/`.
 
 ---
 
-## 📲 Installation (Android and Desktop)
+## 📲 Installation (Android)
 
+Download AESAStudy.apk from Releases
+Enable Install from unknown sources on your Android device
+Open the APK file and install
+
+## 📲 Installation (IOS and Desktop)
+Launch AESAStudy from your home screen
 1. Open https://iheanacho-prog.github.io/AesaStudy/ in Chrome or Edge.
 2. Open the browser menu and choose **Install app** or **Add to Home screen**.
 3. Launch AESAStudy from your home screen or app list.
