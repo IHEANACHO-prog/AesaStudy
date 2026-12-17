@@ -1,44 +1,71 @@
-# AESAStudy — GitHub Pages + Supabase
+# AESAStudy: Adaptive Learning & Self-Assessment Platform
 
-This repository contains the existing AESAStudy React frontend and its Supabase integration.
-The existing interface is retained; GitHub Actions builds `app/` and deploys `app/dist` to GitHub Pages.
+![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20Desktop-blue)
+![Version](https://img.shields.io/badge/Version-1.0.0-green)
+![License](https://img.shields.io/badge/License-Academic-orange)
 
-## Repository layout
+> A web-based Learning Management System (LMS) for undergraduate Arts Education students at the University of Nigeria, Nsukka (UNN). It uses Supabase for authentication, data and server-side logic, and GitHub Pages for hosting.
 
-- `.github/workflows/deploy-pages.yml` — builds and publishes the application.
-- `app/` — React + TypeScript frontend, PWA assets, Supabase client and offline storage.
-- `supabase/` — database migration, configuration and Edge Function source code.
-- `.gitignore` — excludes local environment files, build output and credentials.
+---
 
-The academic source export, practice-question CSVs, answer-key seed data and local import utility are intentionally **not included** in this public deployment repository. Academic content has already been imported into Supabase. Keep the original import archive in a private backup; do not publish answer-key source files.
+## 🌐 Live App
 
-## GitHub Actions variables
+**Web:** https://iheanacho-prog.github.io/AesaStudy/
 
-In **Repository Settings → Secrets and variables → Actions → Variables**, configure:
+The app is installable from the browser as a Progressive Web App (PWA) on Android and desktop.
 
-- `VITE_SUPABASE_URL` = `https://tsimjqbfnwtnexvuzcqf.supabase.co`
-- `VITE_SUPABASE_PUBLISHABLE_KEY` = the project's `sb_publishable_...` key
+---
 
-These are browser-side public configuration values. Never add a Supabase `sb_secret_` or service-role key to the frontend, repository variables prefixed `VITE_`, or GitHub Pages.
+## 📱 Features
 
-## Publish
+- **Courses and Topics:** Browse EDA courses (EDA 105 to EDA 490) and their topics
+- **Lecture Notes and Images:** Structured notes with diagrams for each topic
+- **Video Resources:** Curated links that open in a new tab
+- **Self-Assessment:** Practice questions with answers checked on submission
+- **Timed Examinations:** Start, submit and review exams, with results stored per student
+- **Student and Instructor Roles:** Separate dashboards and permissions
+- **Admin Tools:** User management for administrators
+- **Dark and Light Mode:** Switch themes from the dashboard
+- **Offline Shell:** The app loads its core screens without a connection after the first visit
 
-1. Put the contents of this repository at the root of the GitHub repository (do not put them inside another nested folder).
-2. In **Settings → Pages**, select **GitHub Actions** as the deployment source.
-3. Push to the `main` branch or manually run **Deploy AESAStudy to GitHub Pages** from the Actions tab.
-4. The workflow builds the `app/` directory and publishes `app/dist`.
+---
 
-Expected project URL: `https://iheanacho-prog.github.io/AESAStudy/` (assuming the owner is `iheanacho-prog` and repository name is `AESAStudy`).
+## 🛠 Tech Stack
 
-## Supabase services
+| Layer | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, React Router |
+| Backend | Supabase (Auth, PostgreSQL, Storage, Edge Functions) |
+| Authentication | Supabase Auth (username or email sign-in) |
+| Hosting | GitHub Pages (frontend), Supabase (backend) |
+| CI/CD | GitHub Actions |
+| PWA | Web App Manifest, Service Worker |
 
-The website is hosted by GitHub Pages. Supabase provides authentication, PostgreSQL data, storage, realtime features and server-side Edge Functions. The publishable key is intended for browser use; database access must be protected by Row Level Security and server-side authorization.
+---
 
-The Edge Function source files are in `supabase/functions/`. Deploy or update them separately with the Supabase CLI after linking this folder to the project. Do not commit local Supabase access tokens or secret keys.
+## 📁 Repository Structure
 
-## Local development
+```
+AesaStudy/
+├── .github/workflows/deploy-pages.yml   # Builds and deploys the app
+├── app/                                  # React + TypeScript frontend
+│   ├── src/                              # Source code
+│   ├── public/                           # Icons, manifest, service worker
+│   └── index.html
+├── supabase/
+│   ├── config.toml                       # Supabase project settings
+│   ├── migrations/                       # Database schema and policies
+│   └── functions/                        # Edge Functions
+└── .gitignore
+```
 
-Copy `app/.env.example` to `app/.env.local`, fill in the public project URL and publishable key, then run:
+The academic source files, practice-question CSVs and answer-key data are not included in this public repository. Content is stored in Supabase. Keep the original import files in a private backup.
+
+---
+
+## 🚀 Getting Started
+
+### Frontend
 
 ```bash
 cd app
@@ -46,4 +73,50 @@ npm install
 npm run dev
 ```
 
-Do not commit `.env.local` or any secret key.
+Copy `app/.env.example` to `app/.env.local` and set your public Supabase values:
+
+```
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+```
+
+### Supabase (Edge Functions)
+
+The Edge Functions are in `supabase/functions/`. Deploy them with the Supabase CLI after linking the project:
+
+```bash
+npx supabase link --project-ref your-project-ref
+npx supabase functions deploy
+```
+
+### GitHub Pages Deployment
+
+1. In **Settings → Pages**, set the source to **GitHub Actions**.
+2. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Push to `main`, or run **Deploy AESAStudy to GitHub Pages** from the Actions tab.
+
+The site URL is case-sensitive: the path is `/AesaStudy/`.
+
+---
+
+## 🔒 Security Notes
+
+- The publishable key is safe in the browser. Database access is protected by Row Level Security.
+- Never add a service-role or secret key to the frontend, to any `VITE_` variable, or to GitHub Pages.
+- Do not commit `.env.local`, Supabase access tokens or any secret key.
+- Each Edge Function checks the user's login and role on the server before acting.
+
+---
+
+## 📲 Installation (Android and Desktop)
+
+1. Open https://iheanacho-prog.github.io/AesaStudy/ in Chrome or Edge.
+2. Open the browser menu and choose **Install app** or **Add to Home screen**.
+3. Launch AESAStudy from your home screen or app list.
+
+---
+
+## 👨‍💻 Developer
+
+**Chidi Iheanacho**
+gloriousiheanacho@gmail.com
