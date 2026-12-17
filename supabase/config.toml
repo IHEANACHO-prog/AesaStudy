@@ -1,0 +1,22 @@
+project_id = "aesastudy"
+
+[functions.submit-practice]
+verify_jwt = true
+[functions.start-exam]
+verify_jwt = true
+[functions.submit-exam]
+verify_jwt = true
+[functions.get-exam-results]
+verify_jwt = true
+[functions.manage-exam-options]
+verify_jwt = true
+[functions.delete-account]
+verify_jwt = true
+[functions.admin-user-management]
+verify_jwt = true
+
+[functions.get-practice-bundle]
+verify_jwt = true
+
+[functions.username-login]
+verify_jwt = false
