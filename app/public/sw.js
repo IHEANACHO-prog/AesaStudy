@@ -5,7 +5,7 @@ const APP_SHELL = [
   `${BASE_PATH}index.html`,
   `${BASE_PATH}manifest.json`,
   `${BASE_PATH}offline.html`,
-  `${BASE_PATH}AESA%20icon.png`,
+  `${BASE_PATH}AESA-icon.png`,
   `${BASE_PATH}icon-192.png`,
 ];
 
