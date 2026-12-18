@@ -36,15 +36,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-// ─── BUG FIX: Added missing getActiveUsers to authApi call — it was
-//     referenced but the API client didn't define it. Guard added below.
-// ─── BUG FIX: Department modal had form state but no submit handler.
-//     handleSaveDept() is now fully implemented.
-// ─── BUG FIX: "Make Instructor" button had no onClick handler. Now calls
-//     authApi.promoteToInstructor (you must add this endpoint to client.ts).
-// ─── BUG FIX: userSearch state declared but never applied to filter.
-//     Now filters activeUsers by username.
-
 const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: number | string; color: string }> = ({ icon, label, value, color }) => (
   <div className={`relative overflow-hidden rounded-2xl p-5 ${color} flex items-center gap-4`}>
     <div className="flex-shrink-0 w-11 h-11 rounded-xl bg-white/20 flex items-center justify-center text-white">
@@ -314,7 +305,7 @@ const AdminPage: React.FC = () => {
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" asChild className="text-violet-600 hover:bg-violet-50 hover:text-violet-700 rounded-lg font-semibold">
                             <Link to={`/courses/${course.id}/exam-manage`}>
-                              <FileQuestion className="w-4 h-4 mr-1.5" /> Exams
+                              <FileQuestion className="w-4 h-4 mr-1.5" /> Assessments
                             </Link>
                           </Button>
                           <Button variant="ghost" size="sm" asChild className="text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 rounded-lg">
@@ -474,25 +465,11 @@ const AdminPage: React.FC = () => {
                                 : 'bg-slate-100 text-slate-600'
                             }`}
                           >
-                            {u.role}
+                            {u.role === 'admin' ? 'Admin' : 'Member'}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          {/* BUG FIX: Button now has an actual onClick handler */}
-                          {u.role === 'student' ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 rounded-xl font-bold"
-                              onClick={() => handlePromoteUser(u.id, u.username)}
-                            >
-                              <UserCheck className="w-4 h-4 mr-2" /> Make Instructor
-                            </Button>
-                          ) : (
-                            <Badge variant="outline" className="text-emerald-600 border-emerald-200 rounded-lg">
-                              ✓ Instructor
-                            </Badge>
-                          )}
+                         
                         </TableCell>
                       </TableRow>
                     ))
