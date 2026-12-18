@@ -1,3 +1,66 @@
+// ── Assessment feedback: ratings and question reports ──────────────────────────
+export const assessmentFeedbackApi = {
+  // The signed-in user's own rating for an assessment, or null.
+  async getMyRating(examId: number): Promise<number | null> {
+    const user = await currentAuthUser();
+    const { data, error } = await db()
+      .from('assessment_ratings')
+      .select('stars')
+      .eq('exam_id', examId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    throwIfError(error);
+    return data ? Number(data.stars) : null;
+  },
+
+  async rate(examId: number, stars: number): Promise<void> {
+    const user = await currentAuthUser();
+    const { error } = await db()
+      .from('assessment_ratings')
+      .upsert({ exam_id: examId, user_id: user.id, stars }, { onConflict: 'exam_id,user_id' });
+    throwIfError(error);
+  },
+
+  async reportQuestion(examId: number, questionId: number, reason: string): Promise<void> {
+    const user = await currentAuthUser();
+    const { error } = await db()
+      .from('question_reports')
+      .insert({ exam_id: examId, question_id: questionId, user_id: user.id, reason: reason.trim() });
+    throwIfError(error);
+  },
+
+  // Owner view: average rating, number of ratings, and every report.
+  async getOwnerFeedback(examId: number) {
+    const [{ data: ratings, error: ratingError }, { data: reports, error: reportError }] = await Promise.all([
+      db().from('assessment_ratings').select('stars').eq('exam_id', examId),
+      db()
+        .from('question_reports')
+        .select('id,reason,status,created_at,question:exam_questions(question_text)')
+        .eq('exam_id', examId)
+        .order('created_at', { ascending: false }),
+    ]);
+    throwIfError(ratingError);
+    throwIfError(reportError);
+    const stars = (ratings ?? []).map((r: any) => Number(r.stars));
+    return {
+      average: stars.length ? stars.reduce((a: number, b: number) => a + b, 0) / stars.length : null,
+      count: stars.length,
+      reports: (reports ?? []).map((r: any) => ({
+        id: Number(r.id),
+        question_text: r.question?.question_text ?? '',
+        reason: r.reason as string,
+        status: r.status as string,
+        created_at: r.created_at as string,
+      })),
+    };
+  },
+
+  async setReportStatus(reportId: number, status: 'open' | 'resolved' | 'dismissed'): Promise<void> {
+    const { error } = await db().from('question_reports').update({ status }).eq('id', reportId);
+    throwIfError(error);
+  },
+};
+
 // AESAStudy service layer — Supabase implementation.
 // The React pages and visual components remain unchanged; this module preserves
 // the existing API method names and response shapes where possible.
