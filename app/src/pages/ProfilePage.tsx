@@ -36,6 +36,7 @@ import {
   Edit3, Check, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import CompleteStudentProfile from '@/components/CompleteStudentProfile';
 
 // ── Media URL resolver ────────────────────────────────────────────────────────
 const resolveMediaUrl = (url: string | null | undefined): string | undefined => {
@@ -455,6 +456,7 @@ const ProfilePage: React.FC = () => {
           </div>
         </div>
 
+                <CompleteStudentProfile />
         <div className="pp-danger">
           <div>
             <h3>Delete Account</h3>
