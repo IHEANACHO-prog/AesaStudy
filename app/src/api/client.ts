@@ -994,6 +994,35 @@ export const assessmentResultsApi = {
   },
 };
 
+// ── Assessment builder ──────────────────────────────────────────────────────────
+async function invokeWithMessage(name: string, body: unknown): Promise<any> {
+  const { data, error } = await db().functions.invoke(name, { body });
+  if (error) {
+    let message = error.message;
+    try {
+      const ctx: any = (error as any).context;
+      if (ctx && typeof ctx.json === 'function') {
+        const json = await ctx.json();
+        if (json?.error) message = json.error;
+      }
+    } catch { /* keep the generic message */ }
+    throw new Error(message || 'Request failed');
+  }
+  return data;
+}
+
+export const assessmentBuilderApi = {
+  async listCourses(): Promise<{ id: number; code: string; title: string }[]> {
+    const { data, error } = await db().from('courses').select('id,code,title').order('code');
+    throwIfError(error);
+    return (data ?? []).map((c: any) => ({ id: Number(c.id), code: c.code, title: c.title }));
+  },
+  async create(payload: { course_id: number; title: string; duration_mins: number; questions: any[] }): Promise<number> {
+    const data = await invokeWithMessage('create-assessment', payload);
+    return Number(data.exam_id);
+  },
+};
+
 // ── Instructor dashboard and course roster ───────────────────────────────────
 export const instructorApi = {
   async getMyAssignments() {
