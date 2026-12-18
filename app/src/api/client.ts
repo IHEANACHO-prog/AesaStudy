@@ -595,43 +595,39 @@ export const forumApi = {
   async deleteAnswer(postId: number, answerId: number) { const { error } = await db().from('forum_replies').delete().eq('post_id', postId).eq('id', answerId); throwIfError(error); },
 };
 
-// ── Practice question bank ────────────────────────────────────────────────────
+/// ── Practice question bank ────────────────────────────────────────────────────
+// Answers are never sent to the browser. Marking happens only on the server
+// (submit-practice), so self-assessment can be submitted only while online.
 export const selfAssessmentApi = {
   async getQuestions(courseId: number): Promise<SAQuestion[]> {
     const key = `practice-questions:${courseId}`;
     try {
       const { data, error } = await db().functions.invoke('get-practice-bundle', { body: { course_id: courseId } }); throwIfError(error);
-      const rows = (data?.questions ?? []) as SAQuestion[]; await safeCache(key, rows); return rows;
-    } catch (error) { const cached = await safeCache<SAQuestion[]>(key); if (cached) return cached; throw error; }
+      const rows = (data?.questions ?? []) as SAQuestion[];
+      await safeCache(key, rows);
+      return rows;
+    } catch (error) {
+      const cached = await safeCache<SAQuestion[]>(key);
+      if (cached) return cached;
+      throw error;
+    }
   },
   async submit(courseId: number, answers: Record<number, number>): Promise<SAResult> {
-    if (typeof navigator === 'undefined' || navigator.onLine) {
-      const { data, error } = await db().functions.invoke('submit-practice', { body: { course_id: courseId, answers } });
-      throwIfError(error);
-      return data as SAResult;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw offlineUnavailable('Self-assessment is marked on the server, so it cannot be submitted offline.');
     }
-    const questions = await safeCache<SAQuestion[]>(`practice-questions:${courseId}`);
-    if (!questions?.length) throw offlineUnavailable('Practice questions have not been downloaded to this device.');
-    let score = 0;
-    const results = questions.map((q) => {
-      const selectedId = Number(answers[q.id] ?? 0); const selected = q.options.find((o) => o.id === selectedId);
-      const correct = q.options.find((o) => o.is_correct); const isCorrect = Boolean(selected && selected.is_correct);
-      if (isCorrect) score++;
-      return { question: q.question_text, selected_option: selected?.option_text ?? 'Not answered', correct_answer: correct?.option_text ?? 'Answer key unavailable', is_correct: isCorrect };
-    });
-    const total = questions.length; const result = { score, total, percentage: total ? Math.round(score / total * 10000) / 100 : 0, results } as SAResult;
-    const session = await supabase?.auth.getSession(); const userId = session?.data.session?.user.id;
-    if (userId) {
-      const queueKey = `pending-practice:${userId}`; const pending = (await safeCache<any[]>(queueKey)) ?? [];
-      pending.push({ id: crypto.randomUUID(), course_id: courseId, answers, created_at: new Date().toISOString() }); await safeCache(queueKey, pending);
-      await safeCache(`practice-result:${userId}:${courseId}`, result);
-    }
-    return result;
+    const { data, error } = await db().functions.invoke('submit-practice', { body: { course_id: courseId, answers } });
+    throwIfError(error);
+    return data as SAResult;
   },
   async syncPending(): Promise<void> {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-    const session = await supabase?.auth.getSession(); const userId = session?.data.session?.user.id; if (!userId) return;
-    const key = `pending-practice:${userId}`; const pending = (await safeCache<any[]>(key)) ?? [];
+    const session = await supabase?.auth.getSession(); const userId = session?.data.session?.user.id;
+    if (!userId) return;
+
+    // Clears any submissions queued by earlier versions of the app; they are sent to the server to be marked.
+    const key = `pending-practice:${userId}`;
+    const pending = (await safeCache<any[]>(key)) ?? [];
     const remaining = [] as any[];
     for (const record of pending) {
       const { error } = await db().functions.invoke('submit-practice', { body: { course_id: record.course_id, answers: record.answers } });
