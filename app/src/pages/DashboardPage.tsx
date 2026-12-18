@@ -17,6 +17,7 @@ import { useAuth } from '@/contexts/useAuth';
 import { useTheme } from '@/contexts/ThemeContext';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import AssessmentPanels from '@/components/AssessmentPanels';
 
 import {
   BookOpen, TrendingUp, CheckSquare, BarChart3,
@@ -417,16 +418,17 @@ const StudentDashboard: React.FC<{ data: DashboardData; loading: boolean }> = ({
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16 }}>
           <StatCard icon={<BookOpen    size={18} color="#06b6d4" />} label="Enrolled Courses"  value={data.enrolled}                    accentColor="#06b6d4" loading={loading} />
-          <StatCard icon={<CheckSquare size={18} color="#10b981" />} label="Assessments Done"  value={data.exams_done}                  accentColor="#10b981" loading={loading} />
-          <StatCard icon={<TrendingUp  size={18} color="#6366f1" />} label="Average Score"     value={`${Math.round(data.avg_score)}%`} accentColor="#6366f1" loading={loading} />
+          <StatCard icon={<CheckSquare size={18} color="#10b981" />} label="My Results"  value={data.exams_done}                  accentColor="#10b981" loading={loading} />
+          <StatCard icon={<TrendingUp  size={18} color="#6366f1" />} label="Assessments Published"     value={data.published_count ?? 0} accentColor="#6366f1" loading={loading} />
           <StatCard icon={<BarChart3   size={18} color="#f59e0b" />} label="Progress"          value={`${Math.round(data.progress)}%`}  accentColor="#f59e0b" loading={loading} />
         </div>
+                <AssessmentPanels />
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 20 }} className="lg:grid-cols-5">
           <div style={panel} className="lg:col-span-3">
             <div style={panelHead}>
               <div>
                 <p style={{ fontWeight: 700, fontSize: '0.875rem', color: t.textPri }}>Recent Activity</p>
-                <p style={{ fontSize: '0.6875rem', color: t.textTer, marginTop: 2 }}>Tap any row to review your answers</p>
+                <p style={{ fontSize: '0.6875rem', color: t.textTer, marginTop: 2 }}>Tap to view your recent performance</p>
               </div>
               <button onClick={() => navigate('/performance')} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.75rem', fontWeight: 700, color: t.cyan, background: 'none', border: 'none', cursor: 'pointer' }}>
                 View all <ArrowUpRight size={14} />
