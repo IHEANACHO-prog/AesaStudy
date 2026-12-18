@@ -36,7 +36,6 @@ import {
   Edit3, Check, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import CompleteStudentProfile from '@/components/CompleteStudentProfile';
 
 // ── Media URL resolver ────────────────────────────────────────────────────────
 const resolveMediaUrl = (url: string | null | undefined): string | undefined => {
@@ -52,12 +51,6 @@ const formatJoinDate = (dateString?: string | null): string => {
   const d = new Date(dateString);
   if (isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-};
-
-const roleConfig: Record<string, { label: string; color: string; bg: string }> = {
-  student:    { label: 'Student',    color: '#10b981', bg: 'rgba(16,185,129,0.15)' },
-  instructor: { label: 'Instructor', color: '#6366f1', bg: 'rgba(99,102,241,0.15)' },
-  admin:      { label: 'Admin',      color: '#f43f5e', bg: 'rgba(244,63,94,0.15)'  },
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -197,7 +190,6 @@ const ProfilePage: React.FC = () => {
     : resolveMediaUrl(user.profile_picture);    // original from auth context
 
   const joinDate    = formatJoinDate(user.date_joined);
-  const role        = roleConfig[user.role] ?? roleConfig.student;
   const displayName = (user.first_name && user.last_name)
     ? `${user.first_name} ${user.last_name}`
     : user.username;
@@ -381,12 +373,7 @@ const ProfilePage: React.FC = () => {
             <div style={{ flex: 1, minWidth: 0 }}>
               <h1 className="pp-name">{displayName}</h1>
               <p className="pp-uname">@{user.username}</p>
-              <span
-                className="pp-badge"
-                style={{ color: role.color, background: role.bg, borderColor: `${role.color}40` }}
-              >
-                {role.label}
-              </span>
+              
               {joinDate && (
                 <div className="pp-join">
                   <Calendar size={11} />
@@ -456,7 +443,6 @@ const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-                <CompleteStudentProfile />
         <div className="pp-danger">
           <div>
             <h3>Delete Account</h3>
