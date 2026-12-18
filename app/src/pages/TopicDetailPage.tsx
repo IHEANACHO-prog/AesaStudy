@@ -101,7 +101,7 @@ const TopicDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const t = usePageTheme();
-  const canEdit = user?.role === 'admin' || user?.role === 'instructor';
+  const canEdit = user?.role === 'admin';
 
   const [note,        setNote]        = useState<LectureNote | null>(null);
   const [media,       setMedia]       = useState<MediaResource[]>([]);
@@ -314,7 +314,7 @@ const TopicDetailPage: React.FC = () => {
                 <p style={{ fontSize: '0.875rem', color: t.textTer, maxWidth: 280, lineHeight: 1.6 }}>
                   {canEdit
                     ? 'Click "Edit Content" above to add a lecture note for this topic.'
-                    : "Your instructor hasn't added a lecture note for this topic yet."}
+                    : "No lecture note has been added for this topic yet."}
                 </p>
               </div>
             )}
@@ -561,7 +561,7 @@ const TopicDetailPage: React.FC = () => {
                 <p style={{ fontSize: '0.875rem', color: t.textTer, maxWidth: 280, lineHeight: 1.6 }}>
                   {canEdit
                     ? 'Click "Edit Content" above to upload images, PDFs or add video links.'
-                    : "Your instructor hasn't uploaded any resources for this topic yet."}
+                    : "No resources have been added for this topic yet."}
                 </p>
               </div>
             )}
