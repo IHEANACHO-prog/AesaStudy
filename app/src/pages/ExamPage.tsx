@@ -15,6 +15,7 @@ import type { Exam, Question } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Clock, BookOpen, Send, ChevronLeft, ChevronRight, Award, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import TakerFeedback from '@/components/TakerFeedback';
 
 type Phase = 'ready' | 'taking' | 'done' | 'closed' | 'review';
 type ResultState = { score: number; total: number; has_pending: boolean };
@@ -409,6 +410,7 @@ const ExamPage: FC = () => {
         </p>
       </div>
       {scoreView ? scoreView : <p className="text-sm text-slate-500 text-center">No result found for this assessment.</p>}
+            {exam && <TakerFeedback courseId={Number(courseId)} examId={exam.id} />}
       <div className="text-center">
         <button onClick={() => navigate(-1)} className="text-sm font-bold text-cyan-700">Go back</button>
       </div>
