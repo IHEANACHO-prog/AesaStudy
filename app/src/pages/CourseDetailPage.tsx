@@ -1,32 +1,3 @@
-// ============================================
-// CourseDetailPage — Instructor Topic CRUD
-// PASTE TO: src/pages/CourseDetailPage.tsx
-// ============================================
-//
-// CHANGES IN THIS VERSION
-// ──────────────────────────
-// INSTRUCTOR-1: Instructors see an "Add Topic" button in the Topics tab header.
-//               Clicking opens a modal with name (required), description, order.
-//               Calls topicApi.create(courseId, data) on submit.
-//
-// INSTRUCTOR-2: Each topic row shows a delete (trash) icon for instructors.
-//               Clicking sets deletingTopicId which opens a confirm Dialog.
-//               Calls topicApi.delete(courseId, topicId) on confirm.
-//
-// INSTRUCTOR-3: "Manage Assessments" button in the hero card (instructor only) →
-//               navigates to /courses/:courseId/exam-manage so instructors
-//               can create/Manage Assessments per course.
-//
-// INSTRUCTOR-4: Instructors see an "Edit Content" button on each expanded
-//               topic row → navigates to /courses/:courseId/topics/:id/edit
-//               (InstructorTopicEditPage already exists and handles
-//               lecture notes + media resources).
-//
-// FIX-1: Progress resets on exit — preserved from previous version.
-//         Loads completed topic IDs from topicApi.getCompleted(courseId).
-//
-// FIX-2: All previous bug fixes preserved (exam isolation, question_count).
-//
 // FIX-3: examApi now routed to /courses/:courseId/exam-manage (not inline tab)
 //         The Exams tab is removed for instructors — they access exam
 //         management via the "Manage Assessments" hero button instead.
@@ -385,16 +356,16 @@ interface TopicForm {
   order:       string; // string so input is controlled cleanly; parsed on submit
 }
 
-const defaultTopicForm: TopicForm = { name: '', description: '', order: '' };
+  const defaultTopicForm: TopicForm = { name: '', description: '', order: '' };
 
-const CourseDetailPage: React.FC = () => {
+  const CourseDetailPage: React.FC = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate     = useNavigate();
   const { hasRole }  = useAuth();
   const t            = usePageTheme();
 
   const isInstructor = hasRole('admin'); // course management is for admins only
-  const const isStudent    = true; // everyone can enrol and take assessments
+  const isStudent    = true; // everyone can enrol and take assessments
 
   // ── Core state ─────────────────────────────────────────────────────────────
   const [course,          setCourse]          = useState<Course | null>(null);
