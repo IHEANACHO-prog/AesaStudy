@@ -66,7 +66,6 @@ const PerformancePage: React.FC = () => {
 
   // Aggregated performance per course
   useEffect(() => {
-    if (!hasRole('student')) return;
     analyticsApi.getPerformance()
       .then(setData)
       .catch(e => console.error('Performance load error:', e))
@@ -77,7 +76,6 @@ const PerformancePage: React.FC = () => {
   // Works with existing API: enrollments → exams per course → results per exam.
   // Falls back silently for any individual failure.
   useEffect(() => {
-    if (!hasRole('student')) return;
     const load = async () => {
       setHistoryLoading(true);
       try {
@@ -145,17 +143,6 @@ const PerformancePage: React.FC = () => {
     average: Math.round(p.average_score),
     best:    Math.round(p.best_score),
   }));
-
-  if (!hasRole('student')) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center">
-          <AlertCircle className="w-8 h-8 text-red-400" />
-        </div>
-        <p className="font-bold text-slate-700">Students only</p>
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-8 pb-16">
@@ -240,7 +227,7 @@ const PerformancePage: React.FC = () => {
             <TrendingUp className="w-14 h-14" />
             <div className="text-center">
               <p className="font-bold text-slate-500 text-lg">No data yet</p>
-              <p className="text-sm text-slate-400 mt-1">Complete exams to see your analytics here.</p>
+              <p className="text-sm text-slate-400 mt-1">Take assessments to see your analytics here.</p>
             </div>
             <Link to="/courses" className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-sm transition-all mt-2">
               Browse Courses <ArrowUpRight className="w-4 h-4" />
@@ -282,7 +269,7 @@ const PerformancePage: React.FC = () => {
           <History className="w-5 h-5 text-cyan-500" />
           <div>
             <h2 className="font-bold text-slate-900">Attempt History</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Every exam attempt, newest first</p>
+            <p className="text-xs text-slate-400 mt-0.5">Every assessment attempt, newest first.</p>
           </div>
         </div>
 
