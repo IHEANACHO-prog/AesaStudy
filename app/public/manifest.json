@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "AESAStudy — EDA Learning Platform",
+  "name": "AESAStudy — A Learning Management System",
   "short_name": "AESAStudy",
   "description": "Explore EDA courses, structured lecture notes, examinations, self-assessment and academic progress.",
   "start_url": "./#/login",
