@@ -13,9 +13,9 @@
 //               Clicking sets deletingTopicId which opens a confirm Dialog.
 //               Calls topicApi.delete(courseId, topicId) on confirm.
 //
-// INSTRUCTOR-3: "Manage Exams" button in the hero card (instructor only) →
+// INSTRUCTOR-3: "Manage Assessments" button in the hero card (instructor only) →
 //               navigates to /courses/:courseId/exam-manage so instructors
-//               can create/manage exams per course.
+//               can create/Manage Assessments per course.
 //
 // INSTRUCTOR-4: Instructors see an "Edit Content" button on each expanded
 //               topic row → navigates to /courses/:courseId/topics/:id/edit
@@ -29,7 +29,7 @@
 //
 // FIX-3: examApi now routed to /courses/:courseId/exam-manage (not inline tab)
 //         The Exams tab is removed for instructors — they access exam
-//         management via the "Manage Exams" hero button instead.
+//         management via the "Manage Assessments" hero button instead.
 //         Students still see the Exams tab as before.
 
 import React, { useEffect, useState, useCallback } from 'react';
@@ -77,7 +77,7 @@ const gradeInfo = (pct: number) => {
 const EXAM_CFG = {
   self_assessment: { color: '#22d3ee', icon: '📝', label: 'Practice' },
   test:            { color: '#a78bfa', icon: '🧪', label: 'Test'     },
-  exam:            { color: '#f59e0b', icon: '📋', label: 'Exam'     },
+  assessment:      { color: '#f59e0b', icon: '📋', label: 'Assessment' },
 } as const;
 type ExamType = keyof typeof EXAM_CFG;
 
@@ -393,8 +393,8 @@ const CourseDetailPage: React.FC = () => {
   const { hasRole }  = useAuth();
   const t            = usePageTheme();
 
-  const isInstructor = hasRole('instructor') || hasRole('admin');
-  const isStudent    = hasRole('student');
+  const isInstructor = hasRole('admin'); // course management is for admins only
+  const const isStudent    = true; // everyone can enrol and take assessments
 
   // ── Core state ─────────────────────────────────────────────────────────────
   const [course,          setCourse]          = useState<Course | null>(null);
@@ -655,7 +655,7 @@ const CourseDetailPage: React.FC = () => {
               boxShadow: '0 4px 20px rgba(245,158,11,0.3)',
               border: 'none',
             }}>
-              <Settings size={14} /> Manage Exams
+              <Settings size={14} /> Manage Assessments
             </button>
           )}
         </div>
@@ -909,7 +909,7 @@ const CourseDetailPage: React.FC = () => {
                 <EmptyState
                   icon={<Lock size={28} color={t.textTer} />}
                   title="No assessment published yet"
-                  description="Your instructor hasn't published any assessment for this course yet."
+                  description="No assessment has been published for this course yet."
                 />
               ) : (
                 <div style={{
@@ -920,7 +920,7 @@ const CourseDetailPage: React.FC = () => {
                   {exams.map(exam => {
                     const type  = (exam.exam_type as ExamType) in EXAM_CFG
                       ? (exam.exam_type as ExamType)
-                      : 'exam';
+                      : 'assessment';
                     const cfg    = EXAM_CFG[type];
                     const qCount = (exam as any).question_count ?? 0;
                     const accentBg  = t.isDark ? `${cfg.color}14` : `${cfg.color}0f`;
@@ -979,7 +979,7 @@ const CourseDetailPage: React.FC = () => {
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             gap: 8, width: '100%', padding: '12px', borderRadius: 12,
                             textDecoration: 'none', fontWeight: 700, fontSize: '0.875rem',
-                            color: type === 'exam' ? '#0b0f1a' : '#fff',
+                            color: type === 'assessment' ? '#0b0f1a' : '#fff',
                             background: `linear-gradient(135deg, ${cfg.color}dd, ${cfg.color}99)`,
                             border: `1px solid ${accentBdr}`,
                             boxShadow: `0 4px 20px ${cfg.color}18`,
