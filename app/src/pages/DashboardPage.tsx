@@ -675,8 +675,6 @@ const DashboardPage: React.FC = () => {
   }, [fetchDashboard]);
 
   const emptyData: DashboardData = { enrolled: 0, avg_score: 0, progress: 0, exams_done: 0, recent_activity: [] };
-
-  if (user?.role === 'instructor') return <InstructorDashboard data={data ?? emptyData} loading={loading} />;
   return <StudentDashboard data={data ?? emptyData} loading={loading} />;
 };
 
