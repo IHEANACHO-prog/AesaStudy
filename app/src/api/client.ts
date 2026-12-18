@@ -816,7 +816,7 @@ export const analyticsApi = {
         enrolled: enrolments.length,
         avg_score: Math.round(average * 100) / 100,
         progress: progress.length ? Math.round(progress.reduce((sum, item) => sum + item.progress_percentage, 0) / progress.length) : 0,
-        exams_done: items.length,
+        exams_done: items.filter((i) => i.exam_type !== 'self_assessment').length,
         recent_activity: items.slice(0, 8).map((i) => ({
           exam_title: i.title,
           course_title: i.course_title,
@@ -828,6 +828,7 @@ export const analyticsApi = {
           exam_id: i.exam_id,
         })),
         course_performance,
+        published_count: await assessmentResultsApi.countPublished(),
       };
       await safeCache(cacheKey, summary);
       return summary;
@@ -836,6 +837,97 @@ export const analyticsApi = {
       if (cached) return cached;
       throw error;
     }
+  },
+};
+
+// ── Assessments: my results, published assessments, takers and manual scoring ──
+export const assessmentResultsApi = {
+  // The signed-in user's own submitted assessments (self-assessments are not included), newest first.
+  async getMyResults() {
+    const user = await currentAuthUser();
+    const { data, error } = await db()
+      .from('exam_attempts')
+      .select('id,score,has_pending,submitted_at,exam:exams!inner(id,title,total_marks,course_id,course:courses(id,title))')
+      .eq('student_id', user.id)
+      .eq('is_submitted', true)
+      .order('submitted_at', { ascending: false });
+    throwIfError(error);
+    return (data ?? []).map((row: any) => ({
+      attempt_id: Number(row.id),
+      exam_id: Number(row.exam.id),
+      course_id: Number(row.exam.course_id),
+      exam_title: row.exam.title,
+      course_title: row.exam.course?.title ?? '',
+      score: Number(row.score),
+      total: Number(row.exam.total_marks),
+      has_pending: Boolean(row.has_pending),
+      submitted_at: row.submitted_at as string,
+    }));
+  },
+
+  // Assessments the signed-in user published, with the number of takers and a results overview.
+  // The overview uses graded attempts only, so pending essays do not distort it.
+  async getPublished() {
+    const user = await currentAuthUser();
+    const { data: exams, error } = await db()
+      .from('exams')
+      .select('id,title,total_marks,created_at,course_id,course:courses(id,title)')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false });
+    throwIfError(error);
+    const examRows = exams ?? [];
+    if (!examRows.length) return [];
+
+    const { data: attempts, error: attemptError } = await db()
+      .from('exam_attempts')
+      .select('exam_id,score,has_pending')
+      .in('exam_id', examRows.map((e: any) => Number(e.id)))
+      .eq('is_submitted', true);
+    throwIfError(attemptError);
+
+    return examRows.map((e: any) => {
+      const mine = (attempts ?? []).filter((a: any) => Number(a.exam_id) === Number(e.id));
+      const total = Number(e.total_marks) || 0;
+      const graded = mine
+        .filter((a: any) => !a.has_pending)
+        .map((a: any) => (total > 0 ? (Number(a.score) / total) * 100 : 0));
+      return {
+        exam_id: Number(e.id),
+        course_id: Number(e.course_id),
+        exam_title: e.title as string,
+        course_title: e.course?.title ?? '',
+        total,
+        takers: mine.length,
+        pending: mine.filter((a: any) => a.has_pending).length,
+        average: graded.length ? graded.reduce((x: number, y: number) => x + y, 0) / graded.length : null,
+        highest: graded.length ? Math.max(...graded) : null,
+        lowest: graded.length ? Math.min(...graded) : null,
+      };
+    });
+  },
+
+  async countPublished(): Promise<number> {
+    const user = await currentAuthUser();
+    const { count, error } = await db()
+      .from('exams')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', user.id);
+    throwIfError(error);
+    return count ?? 0;
+  },
+
+  // Every submitted attempt for an assessment, with each answer. Creator or admin only.
+  async getTakers(examId: number): Promise<{ title: string; total_marks: number; takers: any[] }> {
+    const { data, error } = await db().functions.invoke('get-exam-results', { body: { exam_id: examId } });
+    throwIfError(error);
+    return data as { title: string; total_marks: number; takers: any[] };
+  },
+
+  // Scores one paragraph, essay or theory answer. The database checks the caller owns the assessment
+  // and that the score is within the question's marks.
+  async gradeAnswer(answerId: number, score: number): Promise<void> {
+    const { error } = await db().rpc('grade_manual_answer', { p_answer_id: answerId, p_score: score });
+    throwIfError(error);
   },
 };
 
