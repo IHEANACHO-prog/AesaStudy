@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import OwnerFeedback from '@/components/OwnerFeedback';
 import { assessmentResultsApi } from '@/api/client';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -164,6 +165,7 @@ const AssessmentPanels: React.FC = () => {
           <DialogHeader>
             <DialogTitle>{openExam?.exam_title}</DialogTitle>
           </DialogHeader>
+                  {openExam && <OwnerFeedback examId={openExam.exam_id} />}
 
           {loadingTakers || !takers ? (
             <p style={muted}>Loading takers…</p>
