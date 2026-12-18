@@ -648,22 +648,125 @@ export const selfAssessmentApi = {
 
 if (typeof window !== 'undefined') window.addEventListener('online', () => { void selfAssessmentApi.syncPending().catch(() => undefined); });
 
+// ── Graded work: formal exams and self-assessments, as percentages ──────────
+type GradedItem = {
+  course_id: number;
+  course: any;
+  course_title: string;
+  title: string;
+  exam_type: string;
+  exam_id?: number;
+  score: number;
+  total: number;
+  pct: number;
+  submitted_at: string | null;
+};
+
+async function loadGradedItems(userId: string): Promise<GradedItem[]> {
+  const [{ data: exams, error: examError }, { data: practice, error: practiceError }] = await Promise.all([
+    db().from('exam_attempts')
+      .select('id,score,submitted_at,exam_id,exam:exams!inner(id,title,exam_type,total_marks,course_id,course:courses(*,level:levels(*),department:departments(*)))')
+      .eq('student_id', userId)
+      .eq('is_submitted', true)
+      .order('submitted_at', { ascending: false }),
+    db().from('self_assessment_attempts')
+      .select('id,score,total,completed_at,course_id,course:courses(*,level:levels(*),department:departments(*))')
+      .eq('student_id', userId)
+      .order('completed_at', { ascending: false }),
+  ]);
+  throwIfError(examError);
+  throwIfError(practiceError);
+
+  const formal: GradedItem[] = (exams ?? []).map((row: any) => {
+    const total = Number(row.exam.total_marks ?? 0);
+    const score = Number(row.score ?? 0);
+    return {
+      course_id: Number(row.exam.course_id),
+      course: row.exam.course,
+      course_title: row.exam.course?.title ?? '',
+      title: row.exam.title,
+      exam_type: row.exam.exam_type,
+      exam_id: Number(row.exam.id),
+      score,
+      total,
+      pct: total > 0 ? (score / total) * 100 : 0,
+      submitted_at: row.submitted_at,
+    };
+  });
+
+  const selfAssessments: GradedItem[] = (practice ?? []).map((row: any) => {
+    const total = Number(row.total ?? 0);
+    const score = Number(row.score ?? 0);
+    return {
+      course_id: Number(row.course_id),
+      course: row.course,
+      course_title: row.course?.title ?? '',
+      title: 'Self-assessment',
+      exam_type: 'self_assessment',
+      score,
+      total,
+      pct: total > 0 ? (score / total) * 100 : 0,
+      submitted_at: row.completed_at,
+    };
+  });
+
+  return [...formal, ...selfAssessments].sort((a, b) =>
+    (b.submitted_at ?? '').localeCompare(a.submitted_at ?? ''),
+  );
+}
+
 // ── Analytics ─────────────────────────────────────────────────────────────────
+// Instructor and admin view: attempts visible to them under row-level security (unchanged behaviour).
+async function staffDashboardSummary() {
+  const [enrolments, performance, progress, results] = await Promise.all([
+    enrollmentApi.getMyEnrollments(),
+    analyticsApi.getPerformance(),
+    analyticsApi.getProgress(),
+    db().from('exam_attempts').select('score,submitted_at,exam:exams(title,exam_type,total_marks,course:courses(title))').eq('is_submitted', true).order('submitted_at', { ascending: false }).limit(8),
+  ]);
+  throwIfError(results.error);
+  const attempts = results.data ?? [];
+  const scores = performance.map((p) => p.average_score);
+  const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+  return {
+    enrolled: enrolments.length,
+    avg_score: Math.round(average * 100) / 100,
+    progress: progress.length ? Math.round(progress.reduce((sum, item) => sum + item.progress_percentage, 0) / progress.length) : 0,
+    exams_done: attempts.length,
+    recent_activity: attempts.map((r: any) => ({ exam_title: r.exam.title, course_title: r.exam.course.title, score: Number(r.score), total_marks: r.exam.total_marks, submitted_at: r.submitted_at, exam_type: r.exam.exam_type })),
+  };
+}
+
 export const analyticsApi = {
   async getPerformance(): Promise<Performance[]> {
     const user = await currentAuthUser(); const cacheKey = `performance:${user.id}`;
     try {
-    const { data, error } = await db().from('exam_attempts').select('score,submitted_at,exam:exams!inner(course:courses(*,level:levels(*),department:departments(*)))').eq('student_id', user.id).eq('is_submitted', true);
-    throwIfError(error);
-    const grouped = new Map<number, any[]>();
-    for (const item of data ?? []) { const course = (item as any).exam.course; const list = grouped.get(course.id) ?? []; list.push({ score: Number((item as any).score), submitted_at: (item as any).submitted_at }); grouped.set(course.id, list); }
-    const rows = Array.from(grouped.entries()).map(([courseId, attempts]) => {
-      const courseRow = (data ?? []).map((x: any) => x.exam.course).find((c: any) => c.id === courseId);
-      const scores = attempts.map((a) => a.score);
-      return { id: courseId, student: 0, course: mapCourse(courseRow), average_score: scores.reduce((a,b)=>a+b,0)/scores.length, best_score: Math.max(...scores), total_attempts: scores.length, last_attempt_date: attempts.map((a)=>a.submitted_at).sort().slice(-1)[0] ?? null } as Performance;
-    });
-    await safeCache(cacheKey, rows); return rows;
-    } catch (error) { const cached = await safeCache<Performance[]>(cacheKey); if (cached) return cached; throw error; }
+      const items = await loadGradedItems(user.id);
+      const grouped = new Map<number, GradedItem[]>();
+      for (const item of items) {
+        const list = grouped.get(item.course_id) ?? [];
+        list.push(item);
+        grouped.set(item.course_id, list);
+      }
+      const rows = Array.from(grouped.values()).map((list) => {
+        const pcts = list.map((i) => i.pct);
+        return {
+          id: list[0].course_id,
+          student: 0,
+          course: mapCourse(list[0].course),
+          average_score: pcts.reduce((a, b) => a + b, 0) / pcts.length,
+          best_score: Math.max(...pcts),
+          total_attempts: list.length,
+          last_attempt_date: list.map((i) => i.submitted_at).filter(Boolean).sort().slice(-1)[0] ?? null,
+        } as Performance;
+      });
+      await safeCache(cacheKey, rows);
+      return rows;
+    } catch (error) {
+      const cached = await safeCache<Performance[]>(cacheKey);
+      if (cached) return cached;
+      throw error;
+    }
   },
   async getProgress(): Promise<Progress[]> {
     const user = await currentAuthUser(); const cacheKey = `progress:${user.id}`;
@@ -686,20 +789,53 @@ export const analyticsApi = {
   async getDashboardSummary() {
     const user = await currentAuthUser(); const cacheKey = `dashboard-summary:${user.id}`;
     try {
-    const [enrolments, performance, progress, results] = await Promise.all([enrollmentApi.getMyEnrollments(), analyticsApi.getPerformance(), analyticsApi.getProgress(), db().from('exam_attempts').select('score,submitted_at,exam:exams(title,exam_type,total_marks,course:courses(title))').eq('is_submitted', true).order('submitted_at', { ascending: false }).limit(8)]);
-    throwIfError(results.error);
-    const attempts = results.data ?? [];
-    const scores = performance.map((p) => p.average_score);
-    const average = scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : 0;
-    const summary = {
-      enrolled: enrolments.length,
-      avg_score: Math.round(average * 100) / 100,
-      progress: progress.length ? Math.round(progress.reduce((sum, item) => sum + item.progress_percentage, 0) / progress.length) : 0,
-      exams_done: attempts.length,
-      recent_activity: attempts.map((r: any) => ({ exam_title: r.exam.title, course_title: r.exam.course.title, score: Number(r.score), total_marks: r.exam.total_marks, submitted_at: r.submitted_at, exam_type: r.exam.exam_type })),
-    };
-    await safeCache(cacheKey, summary); return summary;
-    } catch (error) { const cached = await safeCache<any>(cacheKey); if (cached) return cached; throw error; }
+      const { profile } = await currentProfile();
+      if (profile.role !== 'student') return staffDashboardSummary();
+
+      const [enrolments, progress, items] = await Promise.all([
+        enrollmentApi.getMyEnrollments(),
+        analyticsApi.getProgress(),
+        loadGradedItems(user.id),
+      ]);
+
+      const average = items.length ? items.reduce((sum, i) => sum + i.pct, 0) / items.length : 0;
+
+      // Average per course, across every graded item (formal exams and self-assessments).
+      const perCourse = new Map<string, { total: number; count: number }>();
+      for (const item of items) {
+        const entry = perCourse.get(item.course_title) ?? { total: 0, count: 0 };
+        entry.total += item.pct;
+        entry.count += 1;
+        perCourse.set(item.course_title, entry);
+      }
+      const course_performance = Array.from(perCourse.entries())
+        .map(([name, v]) => ({ name, pct: v.total / v.count }))
+        .sort((a, b) => b.pct - a.pct);
+
+      const summary = {
+        enrolled: enrolments.length,
+        avg_score: Math.round(average * 100) / 100,
+        progress: progress.length ? Math.round(progress.reduce((sum, item) => sum + item.progress_percentage, 0) / progress.length) : 0,
+        exams_done: items.length,
+        recent_activity: items.slice(0, 8).map((i) => ({
+          exam_title: i.title,
+          course_title: i.course_title,
+          score: i.score,
+          total_marks: i.total,
+          submitted_at: i.submitted_at,
+          exam_type: i.exam_type,
+          course_id: i.course_id,
+          exam_id: i.exam_id,
+        })),
+        course_performance,
+      };
+      await safeCache(cacheKey, summary);
+      return summary;
+    } catch (error) {
+      const cached = await safeCache<any>(cacheKey);
+      if (cached) return cached;
+      throw error;
+    }
   },
 };
 
