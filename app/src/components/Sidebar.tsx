@@ -66,12 +66,6 @@ const ADMIN_NAV: NavItem[] = [
 const getInitials = (f: string, l: string, u: string) =>
   f && l ? `${f[0]}${l[0]}`.toUpperCase() : u.slice(0, 2).toUpperCase();
 
-const roleMeta: Record<string, { label: string; color: string; bg: string }> = {
-  admin:      { label: 'Admin',      color: '#f87171', bg: 'rgba(248,113,113,0.12)' },
-  instructor: { label: 'Instructor', color: '#fbbf24', bg: 'rgba(251,191,36,0.12)'  },
-  student:    { label: 'Student',    color: '#22d3ee', bg: 'rgba(34,211,238,0.12)'  },
-};
-
 // ── Theme Pill Toggle ──────────────────────────────────────────
 
 const ThemePill: React.FC = () => {
@@ -182,10 +176,9 @@ const SidebarContent: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) =>
 
   if (!user) return null;
 
-  const navItems = isAdmin ? ADMIN_NAV : isInstructor ? INSTRUCTOR_NAV : STUDENT_NAV;
+  const navItems = isAdmin ? ADMIN_NAV : STUDENT_NAV;
   const homePath = isAdmin ? '/admin' : '/dashboard';
-  const role     = roleMeta[user.role] ?? roleMeta.student;
-
+  
   const isActive = (path: string) =>
     path === '/'
       ? location.pathname === '/'
@@ -248,7 +241,7 @@ const SidebarContent: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) =>
                 marginTop: 2,
               }}
             >
-              {isAdmin ? 'Admin Panel' : isInstructor ? 'Instructor' : 'Student Portal'}
+              {isAdmin ? 'Admin Panel' : 'Learning Management System'}
             </div>
           </div>
         </Link>
@@ -445,24 +438,7 @@ const SidebarContent: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) =>
                   @{user.username}
                 </div>
               </div>
-
-              {/* Role badge */}
-              <div
-                style={{
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  background: role.bg,
-                  color: role.color,
-                  fontSize: '0.625rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  flexShrink: 0,
-                  border: `1px solid ${role.color}30`,
-                }}
-              >
-                {role.label}
-              </div>
+             
             </div>
           </Link>
 
