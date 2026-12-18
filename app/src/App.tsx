@@ -18,6 +18,7 @@ import DashboardPage           from '@/pages/DashboardPage';
 import CoursesPage             from '@/pages/CoursesPage';
 import CourseDetailPage        from '@/pages/CourseDetailPage';
 import ExamPage                from '@/pages/ExamPage';
+import AssessmentBuilderPage   from '@/pages/AssessmentBuilderPage';
 import PerformancePage         from '@/pages/PerformancePage';
 import ForumPage               from '@/pages/ForumPage';
 import ForumThreadPage         from '@/pages/ForumThreadPage';
@@ -116,6 +117,7 @@ const App: React.FC = () => {
             <Route path="/courses/:courseId/self-assessment"                element={<SelfAssessmentPage />}      />
 
             {/* Assessments */}
+            <Route path="/assessments/new"                                  element={<AssessmentBuilderPage />}   />
             <Route path="/exams"                                            element={<AssessmentsListPage />}     />
 
             {/* Assessment engine */}
