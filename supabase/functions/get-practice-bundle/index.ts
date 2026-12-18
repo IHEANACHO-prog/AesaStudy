@@ -1,4 +1,4 @@
-import { createClients, errorMessage, handleOptions, jsonResponse, requireRole, requireUser } from '../_shared/client.ts';
+import { canUsePractice, createClients, errorMessage, handleOptions, jsonResponse, requireRole, requireUser } from '../_shared/client.ts';
 
 // Returns the self-assessment questions and their options for a course.
 // Answer keys are deliberately NOT returned: the correct options are only
@@ -8,12 +8,16 @@ Deno.serve(async (req) => {
   try {
     const { userClient, admin } = createClients(req);
     const user = await requireUser(userClient);
-    await requireRole(admin, user.id, ['student', 'instructor', 'admin']);
+    const profile = await requireRole(admin, user.id, ['student', 'instructor', 'admin']);
 
     const { course_id } = await req.json();
     const courseId = Number(course_id);
     if (!Number.isInteger(courseId) || courseId <= 0) {
       return jsonResponse({ error: 'A valid course is required.' }, 400);
+    }
+
+    if (!(await canUsePractice(admin, user.id, profile.role, courseId))) {
+      return jsonResponse({ error: 'You must enrol in this course to take its self-assessment.' }, 403);
     }
 
     const { data: questions, error: qError } = await admin
