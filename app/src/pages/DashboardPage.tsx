@@ -68,7 +68,8 @@ interface DashboardData {
   exams_done:         number;
   recent_activity:    ActivityItem[];
   total_submissions?: number;
-  pending_tasks?:     string[];
+    pending_tasks?:     string[];
+  course_performance?: { name: string; pct: number }[];
 }
 
 // [INST-2] Instructor-specific types
@@ -402,15 +403,10 @@ const StudentDashboard: React.FC<{ data: DashboardData; loading: boolean }> = ({
   const navigate = useNavigate();
   const { panel, panelHead } = usePanel();
 
-  const coursePerf = useMemo(() => {
-    const map: Record<string, { total: number; count: number }> = {};
-    data.recent_activity.forEach(a => {
-      if (!map[a.course_title]) map[a.course_title] = { total: 0, count: 0 };
-      if (a.total_marks > 0) {
-        map[a.course_title].total += (a.score / a.total_marks) * 100;
-        map[a.course_title].count += 1;
-      }
-    });
+   const coursePerf = useMemo(
+    () => (data.course_performance ?? []).slice(0, 4).map(c => ({ name: c.name, pct: c.pct })),
+    [data.course_performance],
+  );
     return Object.entries(map)
       .map(([name, v]) => ({ name, pct: v.count > 0 ? v.total / v.count : 0 }))
       .sort((a, b) => b.pct - a.pct).slice(0, 4);
