@@ -68,7 +68,7 @@ interface DashboardData {
   exams_done:         number;
   recent_activity:    ActivityItem[];
   total_submissions?: number;
-    pending_tasks?:     string[];
+  pending_tasks?:     string[];
   course_performance?: { name: string; pct: number }[];
 }
 
@@ -407,11 +407,7 @@ const StudentDashboard: React.FC<{ data: DashboardData; loading: boolean }> = ({
     () => (data.course_performance ?? []).slice(0, 4).map(c => ({ name: c.name, pct: c.pct })),
     [data.course_performance],
   );
-    return Object.entries(map)
-      .map(([name, v]) => ({ name, pct: v.count > 0 ? v.total / v.count : 0 }))
-      .sort((a, b) => b.pct - a.pct).slice(0, 4);
-  }, [data.recent_activity]);
-
+    
   return (
     <div style={{ minHeight: '100vh', background: t.bg, padding: '28px 24px' }}>
       <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24 }}>
