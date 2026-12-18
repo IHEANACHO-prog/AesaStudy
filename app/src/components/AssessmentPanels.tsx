@@ -137,7 +137,8 @@ const AssessmentPanels: React.FC = () => {
         <div style={panel}>
           <div style={head}>
             <p style={{ fontWeight: 700, fontSize: '0.875rem', color: t.textPri }}>Assessments Published</p>
-            <p style={{ ...muted, marginTop: 2 }}>Tap an assessment to see its takers and their answers</p>
+            <p style={{ ...muted, marginTop: 2 }}>Tap an assessment to see its participants and their responses</p>
+            <button type="button" onClick={() => navigate('/assessments/new')} style={{ marginTop: 10, padding: '7px 12px', borderRadius: 8, border: 'none', background: '#0891b2', color: '#fff', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>+ New assessment</button>
           </div>
           {published === null ? (
             <p style={{ padding: 22, ...muted }}>Loading…</p>
