@@ -106,6 +106,7 @@ const AuthPage: React.FC = () => {
     <div style={{ minHeight: '100vh', background: '#07090f', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <div style={{ width: '100%', maxWidth: 420, background: '#0d1526', borderRadius: 20, border: `1px solid ${BORDER}`, padding: 28, boxShadow: '0 16px 48px rgba(0,0,0,0.4)' }}>
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
+          <img src="./AESA%20icon.png" alt="AESA logo" style={{ width: 64, height: 64, borderRadius: 16, marginBottom: 10 }} />
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f4f6fb', letterSpacing: '0.02em' }}>AESA</div>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 2 }}>
             Learning Management System
@@ -184,8 +185,8 @@ const AuthPage: React.FC = () => {
       </div>
 
       <footer style={{ position: 'fixed', left: 0, right: 0, bottom: 14, textAlign: 'center', color: '#64748b', fontSize: '0.72rem', lineHeight: 1.7 }}>
-        <div style={{ fontWeight: 700, color: '#94a3b8' }}>AESA Learning Management System · Version 2.0.0</div>
-        <div>Developed by Iheanacho C.M (2026)</div>
+        <div style={{ fontWeight: 700, color: '#94a3b8' }}>AESA Learning Management System · V 1.1.0</div>
+        <div>University of Nigeria, Nsukka.</div>
         <div>© 2026 Iheanacho C.M. All rights reserved.</div>
       </footer>
     </div>
