@@ -1023,6 +1023,19 @@ export const assessmentBuilderApi = {
   },
 };
 
+// ── Course catalogue: every course, and removing an enrolment ──────────────────
+export const courseCatalogApi = {
+  async getAll(): Promise<Course[]> {
+    const { data, error } = await db().from('courses').select(COURSE_RELATION_SELECT).order('code');
+    throwIfError(error);
+    return (data ?? []).map(mapCourse);
+  },
+  async unenroll(courseId: number): Promise<void> {
+    const user = await currentAuthUser();
+    const { error } = await db().from('enrollments').delete().eq('user_id', user.id).eq('course_id', courseId);
+    throwIfError(error);
+  },
+};
 // ── Instructor dashboard and course roster ───────────────────────────────────
 export const instructorApi = {
   async getMyAssignments() {
