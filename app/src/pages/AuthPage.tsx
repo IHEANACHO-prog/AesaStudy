@@ -132,3 +132,66 @@ const AuthPage: React.FC = () => {
             </div>
             <div>
               <label style={labelStyle}>Password</label>
+              <input
+                style={inputStyle}
+                type="password"
+                autoComplete="current-password"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+              />
+            </div>
+            <button type="submit" disabled={busy} style={{ ...buttonStyle, opacity: busy ? 0.6 : 1 }}>
+              {busy ? 'Signing in…' : 'Sign In'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <div>
+                <label style={labelStyle}>First name</label>
+                <input style={inputStyle} value={regForm.first_name}
+                  onChange={(e) => setRegForm({ ...regForm, first_name: e.target.value })} />
+              </div>
+              <div>
+                <label style={labelStyle}>Last name</label>
+                <input style={inputStyle} value={regForm.last_name}
+                  onChange={(e) => setRegForm({ ...regForm, last_name: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <label style={labelStyle}>Username</label>
+              <input style={inputStyle} autoComplete="username" value={regForm.username}
+                onChange={(e) => setRegForm({ ...regForm, username: e.target.value })} />
+            </div>
+            <div>
+              <label style={labelStyle}>Email</label>
+              <input style={inputStyle} type="email" autoComplete="email" value={regForm.email}
+                onChange={(e) => setRegForm({ ...regForm, email: e.target.value })} />
+            </div>
+            <div>
+              <label style={labelStyle}>Password</label>
+              <input style={inputStyle} type="password" autoComplete="new-password" value={regForm.password}
+                onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} />
+            </div>
+            <div>
+              <label style={labelStyle}>Confirm password</label>
+              <input style={inputStyle} type="password" autoComplete="new-password" value={regForm.confirm}
+                onChange={(e) => setRegForm({ ...regForm, confirm: e.target.value })} />
+            </div>
+            <button type="submit" disabled={busy} style={{ ...buttonStyle, opacity: busy ? 0.6 : 1 }}>
+              {busy ? 'Creating account…' : 'Create Account'}
+            </button>
+          </form>
+        )}
+      </div>
+
+      <footer style={{ marginTop: 28, textAlign: 'center', color: '#64748b', fontSize: '0.72rem', lineHeight: 1.7 }}>
+        <div style={{ fontWeight: 700, color: '#94a3b8' }}>AESA Learning Management System · V 1.1.0</div>
+        <div>University of Nigeria, Nsukka.</div>
+        <div>© 2026 Iheanacho C.M. All rights reserved.</div>
+      </footer>
+    </div>
+  );
+};
+
+export default AuthPage;
