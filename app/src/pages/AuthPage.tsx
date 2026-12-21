@@ -6,7 +6,7 @@
 // Everyone signs up the same way and sees the same app.
 // ============================================
 
-import { useState, type FormEvent } from 'react';
+import React, { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/useAuth';
@@ -108,7 +108,7 @@ const AuthPage: React.FC = () => {
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f4f6fb', letterSpacing: '0.02em' }}>AESA</div>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 2 }}>
-            Learning Platform
+            Learning Management System
           </div>
         </div>
 
@@ -182,6 +182,12 @@ const AuthPage: React.FC = () => {
           </form>
         )}
       </div>
+
+      <footer style={{ position: 'fixed', left: 0, right: 0, bottom: 14, textAlign: 'center', color: '#64748b', fontSize: '0.72rem', lineHeight: 1.7 }}>
+        <div style={{ fontWeight: 700, color: '#94a3b8' }}>AESA Learning Management System · Version 2.0.0</div>
+        <div>Developed by Iheanacho C.M (2026)</div>
+        <div>© 2026 Iheanacho C.M. All rights reserved.</div>
+      </footer>
     </div>
   );
 };
