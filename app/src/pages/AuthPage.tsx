@@ -20,7 +20,8 @@ const emptyRegister = { first_name: '', last_name: '', username: '', email: '', 
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '11px 13px', borderRadius: 10, border: `1px solid ${BORDER}`,
-  background: '#111827', color: '#f4f6fb', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
+  background: '#111827', color: '#f4f6fb', WebkitTextFillColor: '#f4f6fb', caretColor: '#22d3ee',
+  colorScheme: 'dark', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box',
 };
 const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
@@ -103,10 +104,10 @@ const AuthPage: React.FC = () => {
   });
 
   return (
-    <div style={{ minHeight: '100vh', background: '#07090f', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <div style={{ minHeight: '100vh', background: '#07090f', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 16px', colorScheme: 'dark' }}>
       <div style={{ width: '100%', maxWidth: 420, background: '#0d1526', borderRadius: 20, border: `1px solid ${BORDER}`, padding: 28, boxShadow: '0 16px 48px rgba(0,0,0,0.4)' }}>
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
-          <img src="./AESA%20icon.png" alt="AESA logo" style={{ width: 64, height: 64, borderRadius: 16, marginBottom: 10 }} />
+          <img src="./icon-192.png" alt="AESA logo" style={{ width: 72, height: 72, borderRadius: 16, marginBottom: 10 }} />
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f4f6fb', letterSpacing: '0.02em' }}>AESA</div>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 2 }}>
             Learning Management System
@@ -131,66 +132,3 @@ const AuthPage: React.FC = () => {
             </div>
             <div>
               <label style={labelStyle}>Password</label>
-              <input
-                style={inputStyle}
-                type="password"
-                autoComplete="current-password"
-                value={loginForm.password}
-                onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-              />
-            </div>
-            <button type="submit" disabled={busy} style={{ ...buttonStyle, opacity: busy ? 0.6 : 1 }}>
-              {busy ? 'Signing in…' : 'Sign In'}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div>
-                <label style={labelStyle}>First name</label>
-                <input style={inputStyle} value={regForm.first_name}
-                  onChange={(e) => setRegForm({ ...regForm, first_name: e.target.value })} />
-              </div>
-              <div>
-                <label style={labelStyle}>Last name</label>
-                <input style={inputStyle} value={regForm.last_name}
-                  onChange={(e) => setRegForm({ ...regForm, last_name: e.target.value })} />
-              </div>
-            </div>
-            <div>
-              <label style={labelStyle}>Username</label>
-              <input style={inputStyle} autoComplete="username" value={regForm.username}
-                onChange={(e) => setRegForm({ ...regForm, username: e.target.value })} />
-            </div>
-            <div>
-              <label style={labelStyle}>Email</label>
-              <input style={inputStyle} type="email" autoComplete="email" value={regForm.email}
-                onChange={(e) => setRegForm({ ...regForm, email: e.target.value })} />
-            </div>
-            <div>
-              <label style={labelStyle}>Password</label>
-              <input style={inputStyle} type="password" autoComplete="new-password" value={regForm.password}
-                onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} />
-            </div>
-            <div>
-              <label style={labelStyle}>Confirm password</label>
-              <input style={inputStyle} type="password" autoComplete="new-password" value={regForm.confirm}
-                onChange={(e) => setRegForm({ ...regForm, confirm: e.target.value })} />
-            </div>
-            <button type="submit" disabled={busy} style={{ ...buttonStyle, opacity: busy ? 0.6 : 1 }}>
-              {busy ? 'Creating account…' : 'Create Account'}
-            </button>
-          </form>
-        )}
-      </div>
-
-      <footer style={{ position: 'fixed', left: 0, right: 0, bottom: 14, textAlign: 'center', color: '#64748b', fontSize: '0.72rem', lineHeight: 1.7 }}>
-        <div style={{ fontWeight: 700, color: '#94a3b8' }}>AESA Learning Management System · V 1.1.0</div>
-        <div>University of Nigeria, Nsukka.</div>
-        <div>© 2026 Iheanacho C.M. All rights reserved.</div>
-      </footer>
-    </div>
-  );
-};
-
-export default AuthPage;
