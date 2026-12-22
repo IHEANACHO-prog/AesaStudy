@@ -1,26 +1,9 @@
 // ============================================
-// TopicDetailPage — ULTIMATE MERGE
-// PASTE TO: src/pages/TopicDetailPage.tsx
-// ============================================
+// TopicDetailPage — lecture note, images, PDFs and video links for one topic
+// PASTE TO: src/pages/TopicDetailPage.tsx (replace the whole file)
 //
-// MERGED FROM TWO VERSIONS — BEST OF BOTH:
-//
-// FROM VERSION 1 (dark-only, bug-fixed):
-//   [BUG-URL]   lectureNoteApi.getByTopic → /topic/${topicId}/note/ (client.ts) ✓
-//   [BUG-RADIX] parseInt(topicId, 10) everywhere ✓
-//   [BUG-STALE] cycleLightbox stale closure fixed via imagesRef ✓
-//   [BUG-MEDIA] Empty sections never render phantom headers ✓
-//   [FEATURE]   Rich Tailwind prose classes for lecture note rendering ✓
-//   [FEATURE]   Colour-transitioning hover states on PDF/video rows ✓
-//
-// FROM VERSION 2 (theme-aware):
-//   [FEATURE]   usePageTheme() — full light + dark support ✓
-//   [FEATURE]   SectionHeader uses theme tokens ✓
-//   [FEATURE]   All cards, blobs, empty states respond to system theme ✓
-//   [FEATURE]   Inline styles for theme-sensitive surfaces ✓
-//
-// NET RESULT: Every pixel responds to the system theme while all bug
-// fixes and rich interaction patterns are fully preserved.
+// Images open in a full-size viewer on every device (tap or click, or press Enter).
+// Keyboard: Escape closes, arrow keys move between images.
 // ============================================
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -39,20 +22,20 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-// Supabase Storage URLs are absolute. Do not append the retired Django API origin.
+// Supabase Storage URLs are absolute. Anything else is treated as unavailable.
 const resolveAssetUrl = (url: string | null | undefined): string => {
   if (!url) return '';
   return /^(https?:|blob:|data:)/i.test(url) ? url : '';
 };
 
-// ── Section Header ─────────────────────────────────────────────────────────
+// ── Section header ─────────────────────────────────────────────────────────
 
 interface SectionHeaderProps {
   icon: React.ReactNode;
   label: string;
   count: number;
-  iconBg: string;         // e.g. 'rgba(139,92,246,0.15)'
-  iconBorder: string;     // e.g. 'rgba(139,92,246,0.25)'
+  iconBg: string;
+  iconBorder: string;
 }
 
 const SectionHeader: React.FC<SectionHeaderProps> = ({ icon, label, count, iconBg, iconBorder }) => {
@@ -93,7 +76,7 @@ const PageSkeleton = () => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Main Component
+// Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TopicDetailPage: React.FC = () => {
@@ -108,18 +91,16 @@ const TopicDetailPage: React.FC = () => {
   const [isLoading,   setIsLoading]   = useState(true);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  // [BUG-STALE] Ref so keyboard handler always sees the latest images array
+  // Ref so the keyboard handler always sees the latest image list
   const imagesRef = useRef<MediaResource[]>([]);
 
   // ── Data loading ─────────────────────────────────────────────────────────
-  // [BUG-RADIX] Always parseInt with radix 10
   useEffect(() => {
     if (!topicId) return;
     const tid = parseInt(topicId, 10);
     const load = async () => {
       setIsLoading(true);
       try {
-        // [BUG-URL] lectureNoteApi.getByTopic calls /topic/${tid}/note/ — enforced in client.ts
         const [noteData, mediaData] = await Promise.all([
           lectureNoteApi.getByTopic(tid).catch(() => null),
           mediaResourceApi.getByTopic(tid).catch(() => [] as MediaResource[]),
@@ -137,16 +118,15 @@ const TopicDetailPage: React.FC = () => {
     void load();
   }, [topicId]);
 
-  // Derived lists — [BUG-MEDIA] sections only render when non-empty
+  // Derived lists. Sections only render when they have items.
   const images     = media.filter(m => m.media_type === 'image');
   const pdfs       = media.filter(m => m.media_type === 'pdf');
   const videoLinks = media.filter(m => m.media_type === 'video_link');
   const hasMedia   = media.length > 0;
 
-  // [BUG-STALE] Keep ref in sync with derived list
   useEffect(() => { imagesRef.current = images; }, [images]);
 
-  // [BUG-STALE] Keyboard handler reads from ref — never stale
+  // Keyboard controls while the viewer is open
   useEffect(() => {
     if (lightboxIdx === null) return;
     const handler = (e: KeyboardEvent) => {
@@ -160,6 +140,14 @@ const TopicDetailPage: React.FC = () => {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
+  }, [lightboxIdx]);
+
+  // Stop the page behind the viewer from scrolling while it is open
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
   }, [lightboxIdx]);
 
   const cycleLightbox = useCallback((dir: 1 | -1) => {
@@ -184,7 +172,7 @@ const TopicDetailPage: React.FC = () => {
     padding: '20px 24px', borderBottom: `1px solid ${t.border}`, background: t.inputBg,
   };
 
-  // Per-media-type accent colours (stable across light/dark — only opacity shifts)
+  // Accent colours for each media type
   const violetBg     = t.isDark ? 'rgba(139,92,246,0.15)'  : 'rgba(99,102,241,0.08)';
   const violetBorder = t.isDark ? 'rgba(139,92,246,0.25)'  : 'rgba(99,102,241,0.15)';
   const violetColor  = t.isDark ? '#a78bfa'                 : '#6366f1';
@@ -196,7 +184,7 @@ const TopicDetailPage: React.FC = () => {
   return (
     <div style={{ minHeight: '100vh', background: t.pageBg, position: 'relative' }}>
 
-      {/* ── Ambient blobs — theme-adaptive ── */}
+      {/* Ambient background glow */}
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
         <div style={{
           position: 'absolute', top: '-15%', right: '-8%',
@@ -217,7 +205,7 @@ const TopicDetailPage: React.FC = () => {
         padding: '24px 16px 96px', display: 'flex', flexDirection: 'column', gap: 20,
       }}>
 
-        {/* ── Top nav ── */}
+        {/* ── Top navigation ── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8 }}>
           <button onClick={() => navigate(-1)} style={{
             display: 'flex', alignItems: 'center', gap: 8,
@@ -246,7 +234,7 @@ const TopicDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* ── Lecture Note Card ── */}
+        {/* ── Lecture note ── */}
         <div style={card}>
           <div style={cardHead}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -277,23 +265,17 @@ const TopicDetailPage: React.FC = () => {
             )}
           </div>
 
-          {/* Note content — prose classes adapt via data-theme on <html> */}
           <div style={{ padding: '32px 24px' }}>
             {note ? (
               <div
                 className={[
                   'prose max-w-none',
                   t.isDark ? 'prose-invert' : '',
-                  // Headings
                   'prose-headings:font-black prose-headings:tracking-tight',
-                  // Body text
                   'prose-p:leading-relaxed prose-p:text-[15px]',
                   'prose-li:text-[15px]',
-                  // Inline code
                   'prose-code:rounded-lg prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:font-mono',
-                  // Code blocks
                   'prose-pre:rounded-2xl',
-                  // Links
                   'prose-a:no-underline hover:prose-a:underline',
                 ].join(' ')}
                 dangerouslySetInnerHTML={{ __html: note.content }}
@@ -314,14 +296,14 @@ const TopicDetailPage: React.FC = () => {
                 <p style={{ fontSize: '0.875rem', color: t.textTer, maxWidth: 280, lineHeight: 1.6 }}>
                   {canEdit
                     ? 'Click "Edit Content" above to add a lecture note for this topic.'
-                    : "No lecture note has been added for this topic yet."}
+                    : 'No lecture note has been added for this topic yet.'}
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        {/* ── Media Resources Card ── */}
+        {/* ── Media resources ── */}
         <div style={card}>
           <div style={cardHead}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -339,7 +321,7 @@ const TopicDetailPage: React.FC = () => {
                 <p style={{ fontSize: '0.75rem', color: t.textTer, marginTop: 2 }}>
                   {hasMedia
                     ? `${media.length} resource${media.length !== 1 ? 's' : ''} available`
-                    : 'Images, PDFs & video links'}
+                    : 'Images, PDFs and video links'}
                 </p>
               </div>
             </div>
@@ -347,7 +329,7 @@ const TopicDetailPage: React.FC = () => {
 
           <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: 32 }}>
 
-            {/* ── Images — [BUG-MEDIA] only renders when images.length > 0 ── */}
+            {/* ── Images ── */}
             {images.length > 0 && (
               <section>
                 <SectionHeader
@@ -364,57 +346,65 @@ const TopicDetailPage: React.FC = () => {
                 }}>
                   {images.map((img, imgIdx) => (
                     <div key={img.id} style={{
-                      position: 'relative', borderRadius: 18, overflow: 'hidden',
-                      border: `1px solid ${t.cardBorder}`, transition: 'border-color 0.2s ease',
-                    }} className="group">
-                      <div style={{ aspectRatio: '16/9', background: t.inputBg, overflow: 'hidden' }}>
+                      borderRadius: 18, overflow: 'hidden',
+                      border: `1px solid ${t.cardBorder}`, background: t.inputBg,
+                    }}>
+                      {/* The whole picture is one button: tap or click on any device opens the viewer */}
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(imgIdx)}
+                        aria-label={`View ${img.title} full size`}
+                        style={{
+                          position: 'relative', display: 'block', width: '100%',
+                          aspectRatio: '16/9', padding: 0, border: 'none',
+                          background: t.inputBg, overflow: 'hidden', cursor: 'zoom-in',
+                        }}
+                        className="group"
+                      >
                         <img
                           src={`${resolveAssetUrl(img.file)}`}
                           alt={img.title}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.5s ease' }}
-                          className="group-hover:scale-105"
                           loading="lazy"
-                        />
-                      </div>
-                      {/* Hover overlay */}
-                      <div
-                        className="group-hover:bg-black/50 group-hover:opacity-100"
-                        style={{
-                          position: 'absolute', inset: 0, background: 'rgba(0,0,0,0)',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          gap: 12, opacity: 0, transition: 'all 0.3s ease',
-                        }}>
-                        <button
-                          onClick={() => setLightboxIdx(imgIdx)}
-                          aria-label="Zoom image"
                           style={{
-                            width: 40, height: 40, borderRadius: 12,
-                            background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)',
-                            border: '1px solid rgba(255,255,255,0.2)',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                          }}>
+                            width: '100%', height: '100%', objectFit: 'cover',
+                            display: 'block', transition: 'transform 0.4s ease',
+                          }}
+                          className="group-hover:scale-105"
+                        />
+                        <span style={{
+                          position: 'absolute', right: 10, bottom: 10,
+                          width: 36, height: 36, borderRadius: 12,
+                          background: 'rgba(0,0,0,0.55)', border: '1px solid rgba(255,255,255,0.2)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          pointerEvents: 'none',
+                        }}>
                           <ZoomIn size={16} color="#fff" />
-                        </button>
+                        </span>
+                      </button>
+
+                      <div style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        gap: 8, padding: '10px 12px', borderTop: `1px solid ${t.border}`,
+                      }}>
+                        <span style={{
+                          fontSize: '0.75rem', fontWeight: 600, color: t.textSec,
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                        }}>
+                          {img.title}
+                        </span>
                         <a
                           href={`${resolveAssetUrl(img.file)}`}
                           download
-                          aria-label="Download image"
+                          aria-label={`Download ${img.title}`}
+                          onClick={e => e.stopPropagation()}
                           style={{
-                            width: 40, height: 40, borderRadius: 12,
-                            background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)',
-                            border: '1px solid rgba(255,255,255,0.2)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          }}>
-                          <Download size={16} color="#fff" />
+                            width: 30, height: 30, borderRadius: 9, flexShrink: 0,
+                            border: `1px solid ${t.border}`, color: t.textSec,
+                          }}
+                        >
+                          <Download size={14} />
                         </a>
-                      </div>
-                      <div style={{
-                        padding: '10px 12px',
-                        background: t.inputBg, borderTop: `1px solid ${t.border}`,
-                      }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: t.textSec }}>
-                          {img.title}
-                        </span>
                       </div>
                     </div>
                   ))}
@@ -422,7 +412,7 @@ const TopicDetailPage: React.FC = () => {
               </section>
             )}
 
-            {/* ── PDFs — [BUG-MEDIA] only renders when pdfs.length > 0 ── */}
+            {/* ── PDFs ── */}
             {pdfs.length > 0 && (
               <section>
                 <SectionHeader
@@ -438,14 +428,12 @@ const TopicDetailPage: React.FC = () => {
                       key={pdf.id}
                       href={`${resolveAssetUrl(pdf.file)}`}
                       download
-                      className="group"
                       style={{
                         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                         padding: 16, borderRadius: 16, textDecoration: 'none',
                         border: `1px solid ${t.cardBorder}`, background: t.cardBg,
                         transition: 'all 0.2s ease',
                       }}
-                      // Hover handled via className group + Tailwind since inline :hover isn't possible
                       onMouseEnter={e => {
                         (e.currentTarget as HTMLElement).style.borderColor = redBorder;
                         (e.currentTarget as HTMLElement).style.background = redBg;
@@ -479,7 +467,7 @@ const TopicDetailPage: React.FC = () => {
               </section>
             )}
 
-            {/* ── Videos — [BUG-MEDIA] only renders when videoLinks.length > 0 ── */}
+            {/* ── Video links ── */}
             {videoLinks.length > 0 && (
               <section>
                 <SectionHeader
@@ -511,7 +499,7 @@ const TopicDetailPage: React.FC = () => {
                         (e.currentTarget as HTMLElement).style.background = t.cardBg;
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                         <div style={{
                           width: 40, height: 40, borderRadius: 12, flexShrink: 0,
                           background: t.cyanDim, border: `1px solid ${t.borderAcc}`,
@@ -519,7 +507,7 @@ const TopicDetailPage: React.FC = () => {
                         }}>
                           <Play size={16} color={t.cyan} />
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                           <span style={{
                             fontSize: '0.875rem', fontWeight: 600, color: t.textPri,
                             display: 'block', maxWidth: 280,
@@ -561,7 +549,7 @@ const TopicDetailPage: React.FC = () => {
                 <p style={{ fontSize: '0.875rem', color: t.textTer, maxWidth: 280, lineHeight: 1.6 }}>
                   {canEdit
                     ? 'Click "Edit Content" above to upload images, PDFs or add video links.'
-                    : "No resources have been added for this topic yet."}
+                    : 'No resources have been added for this topic yet.'}
                 </p>
               </div>
             )}
@@ -569,78 +557,110 @@ const TopicDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Image Lightbox ── */}
+      {/* ── Full-size image viewer ── */}
       {lightboxIdx !== null && activeImage && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeImage.title}
+          onClick={() => setLightboxIdx(null)}
           style={{
             position: 'fixed', inset: 0, zIndex: 50,
             background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(12px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12,
           }}
-          onClick={() => setLightboxIdx(null)}
         >
           <div
-            style={{ position: 'relative', maxWidth: 900, maxHeight: '90vh', width: '100%' }}
             onClick={e => e.stopPropagation()}
+            style={{
+              width: '100%', maxWidth: 1100,
+              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
+            }}
           >
-            {/* Close */}
-            <button
-              onClick={() => setLightboxIdx(null)}
-              aria-label="Close lightbox"
-              style={{
-                position: 'absolute', top: -48, right: 0,
-                width: 40, height: 40, borderRadius: '50%',
-                background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'pointer', color: '#fff',
-              }}>
-              <X size={20} />
-            </button>
+            {/* Picture, with the controls inside its frame */}
+            <div style={{ position: 'relative', width: '100%' }}>
+              <img
+                src={`${resolveAssetUrl(activeImage.file)}`}
+                alt={activeImage.title}
+                style={{
+                  display: 'block', width: '100%', maxHeight: '84vh',
+                  objectFit: 'contain', borderRadius: 18, background: 'rgba(255,255,255,0.03)',
+                }}
+              />
 
-            <img
-              src={`${resolveAssetUrl(activeImage.file)}`}
-              alt={activeImage.title}
-              style={{ width: '100%', maxHeight: '80vh', objectFit: 'contain', borderRadius: 18 }}
-            />
-            <p style={{ textAlign: 'center', fontSize: '0.875rem', color: 'rgba(255,255,255,0.5)', marginTop: 12 }}>
-              {activeImage.title}
-            </p>
-
-            {/* Prev / Next — only when multiple images */}
-            {images.length > 1 && (
-              <>
-                <button
-                  onClick={() => cycleLightbox(-1)}
-                  aria-label="Previous image"
-                  style={{
-                    position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
-                    width: 40, height: 40, borderRadius: '50%',
-                    background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.15)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    cursor: 'pointer', color: '#fff',
-                  }}>
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  onClick={() => cycleLightbox(1)}
-                  aria-label="Next image"
-                  style={{
-                    position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                    width: 40, height: 40, borderRadius: '50%',
-                    background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.15)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    cursor: 'pointer', color: '#fff',
-                  }}>
-                  <ChevronRight size={20} />
-                </button>
-                <p style={{
-                  position: 'absolute', bottom: -28, left: '50%', transform: 'translateX(-50%)',
-                  fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', fontWeight: 500,
+              {/* Close */}
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Close image viewer"
+                style={{
+                  position: 'absolute', top: 10, right: 10,
+                  width: 40, height: 40, borderRadius: '50%',
+                  background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer', color: '#fff',
                 }}>
-                  {lightboxIdx + 1} / {images.length}
-                </p>
-              </>
-            )}
+                <X size={20} />
+              </button>
+
+              {/* Previous and next, only when there is more than one image */}
+              {images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => cycleLightbox(-1)}
+                    aria-label="Previous image"
+                    style={{
+                      position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
+                      width: 44, height: 44, borderRadius: '50%',
+                      background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: '#fff',
+                    }}>
+                    <ChevronLeft size={22} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cycleLightbox(1)}
+                    aria-label="Next image"
+                    style={{
+                      position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                      width: 44, height: 44, borderRadius: '50%',
+                      background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', color: '#fff',
+                    }}>
+                    <ChevronRight size={22} />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Caption, download and position */}
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              gap: 16, width: '100%', flexWrap: 'wrap',
+            }}>
+              <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)', margin: 0 }}>
+                {activeImage.title}
+                {images.length > 1 && (
+                  <span style={{ color: 'rgba(255,255,255,0.4)' }}>
+                    {'  ·  '}{lightboxIdx + 1} of {images.length}
+                  </span>
+                )}
+              </p>
+              <a
+                href={`${resolveAssetUrl(activeImage.file)}`}
+                download
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 8,
+                  padding: '8px 14px', borderRadius: 12,
+                  border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)',
+                  color: '#fff', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none',
+                }}>
+                <Download size={14} /> Download
+              </a>
+            </div>
           </div>
         </div>
       )}
