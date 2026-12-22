@@ -2,7 +2,7 @@
 // TopicDetailPage — lecture note, images, PDFs and video links for one topic
 // PASTE TO: src/pages/TopicDetailPage.tsx (replace the whole file)
 //
-// Images open in a full-size viewer on every device (tap or click, or press Enter).
+// Tapping or clicking an image opens it full size in a pop-up on the same page.
 // Keyboard: Escape closes, arrow keys move between images.
 // ============================================
 
@@ -126,7 +126,7 @@ const TopicDetailPage: React.FC = () => {
 
   useEffect(() => { imagesRef.current = images; }, [images]);
 
-  // Keyboard controls while the viewer is open
+  // Keyboard controls while the pop-up is open
   useEffect(() => {
     if (lightboxIdx === null) return;
     const handler = (e: KeyboardEvent) => {
@@ -142,7 +142,7 @@ const TopicDetailPage: React.FC = () => {
     return () => window.removeEventListener('keydown', handler);
   }, [lightboxIdx]);
 
-  // Stop the page behind the viewer from scrolling while it is open
+  // Stop the page behind the pop-up from scrolling while it is open
   useEffect(() => {
     if (lightboxIdx === null) return;
     const previous = document.body.style.overflow;
@@ -329,7 +329,7 @@ const TopicDetailPage: React.FC = () => {
 
           <div style={{ padding: '28px 24px', display: 'flex', flexDirection: 'column', gap: 32 }}>
 
-            {/* ── Images ── */}
+            {/* ── Images: tap any picture to view it full size ── */}
             {images.length > 0 && (
               <section>
                 <SectionHeader
@@ -349,7 +349,6 @@ const TopicDetailPage: React.FC = () => {
                       borderRadius: 18, overflow: 'hidden',
                       border: `1px solid ${t.cardBorder}`, background: t.inputBg,
                     }}>
-                      {/* The whole picture is one button: tap or click on any device opens the viewer */}
                       <button
                         type="button"
                         onClick={() => setLightboxIdx(imgIdx)}
@@ -382,29 +381,13 @@ const TopicDetailPage: React.FC = () => {
                         </span>
                       </button>
 
-                      <div style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        gap: 8, padding: '10px 12px', borderTop: `1px solid ${t.border}`,
-                      }}>
+                      <div style={{ padding: '10px 12px', borderTop: `1px solid ${t.border}` }}>
                         <span style={{
-                          fontSize: '0.75rem', fontWeight: 600, color: t.textSec,
+                          display: 'block', fontSize: '0.75rem', fontWeight: 600, color: t.textSec,
                           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                         }}>
                           {img.title}
                         </span>
-                        <a
-                          href={`${resolveAssetUrl(img.file)}`}
-                          download
-                          aria-label={`Download ${img.title}`}
-                          onClick={e => e.stopPropagation()}
-                          style={{
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            width: 30, height: 30, borderRadius: 9, flexShrink: 0,
-                            border: `1px solid ${t.border}`, color: t.textSec,
-                          }}
-                        >
-                          <Download size={14} />
-                        </a>
                       </div>
                     </div>
                   ))}
@@ -557,7 +540,7 @@ const TopicDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Full-size image viewer ── */}
+      {/* ── Full-size image pop-up (stays on this page) ── */}
       {lightboxIdx !== null && activeImage && (
         <div
           role="dialog"
@@ -592,7 +575,7 @@ const TopicDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLightboxIdx(null)}
-                aria-label="Close image viewer"
+                aria-label="Close image"
                 style={{
                   position: 'absolute', top: 10, right: 10,
                   width: 40, height: 40, borderRadius: '50%',
@@ -636,31 +619,15 @@ const TopicDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* Caption, download and position */}
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              gap: 16, width: '100%', flexWrap: 'wrap',
-            }}>
-              <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)', margin: 0 }}>
-                {activeImage.title}
-                {images.length > 1 && (
-                  <span style={{ color: 'rgba(255,255,255,0.4)' }}>
-                    {'  ·  '}{lightboxIdx + 1} of {images.length}
-                  </span>
-                )}
-              </p>
-              <a
-                href={`${resolveAssetUrl(activeImage.file)}`}
-                download
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '8px 14px', borderRadius: 12,
-                  border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)',
-                  color: '#fff', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'none',
-                }}>
-                <Download size={14} /> Download
-              </a>
-            </div>
+            {/* Caption and position */}
+            <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)', margin: 0, textAlign: 'center' }}>
+              {activeImage.title}
+              {images.length > 1 && (
+                <span style={{ color: 'rgba(255,255,255,0.4)' }}>
+                  {'  ·  '}{lightboxIdx + 1} of {images.length}
+                </span>
+              )}
+            </p>
           </div>
         </div>
       )}
