@@ -7,6 +7,7 @@
 // ============================================
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { lectureNoteApi, mediaResourceApi } from '@/api/client';
 import { useAuth } from '@/contexts/useAuth';
@@ -91,9 +92,6 @@ const TopicDetailPage: React.FC = () => {
   const [isLoading,   setIsLoading]   = useState(true);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
-  // Ref so the keyboard handler always sees the latest image list
-  const imagesRef = useRef<MediaResource[]>([]);
-
   // ── Data loading ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!topicId) return;
@@ -106,9 +104,7 @@ const TopicDetailPage: React.FC = () => {
           mediaResourceApi.getByTopic(tid).catch(() => [] as MediaResource[]),
         ]);
         setNote(noteData);
-        const mediaArr = Array.isArray(mediaData) ? mediaData : [];
-        setMedia(mediaArr);
-        imagesRef.current = mediaArr.filter(m => m.media_type === 'image');
+        setMedia(Array.isArray(mediaData) ? mediaData : []);
       } catch {
         toast.error('Failed to load content');
       } finally {
@@ -124,43 +120,41 @@ const TopicDetailPage: React.FC = () => {
   const videoLinks = media.filter(m => m.media_type === 'video_link');
   const hasMedia   = media.length > 0;
 
-  useEffect(() => { imagesRef.current = images; }, [images]);
+  // Keep the keyboard handler's view of the image count current
+  const imageCountRef = useRef(0);
+  imageCountRef.current = images.length;
 
   // Keyboard controls while the pop-up is open
   useEffect(() => {
     if (lightboxIdx === null) return;
     const handler = (e: KeyboardEvent) => {
+      const count = imageCountRef.current;
+      if (count === 0) return;
       if (e.key === 'Escape') {
         setLightboxIdx(null);
       } else if (e.key === 'ArrowRight') {
-        setLightboxIdx(i => i === null ? null : (i + 1) % imagesRef.current.length);
+        setLightboxIdx(i => (i === null ? null : (i + 1) % count));
       } else if (e.key === 'ArrowLeft') {
-        setLightboxIdx(i => i === null ? null : (i - 1 + imagesRef.current.length) % imagesRef.current.length);
+        setLightboxIdx(i => (i === null ? null : (i - 1 + count) % count));
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [lightboxIdx]);
 
-  // Stop the page behind the pop-up from scrolling while it is open
-  useEffect(() => {
-    if (lightboxIdx === null) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previous; };
-  }, [lightboxIdx]);
-
   const cycleLightbox = useCallback((dir: 1 | -1) => {
     setLightboxIdx(i => {
       if (i === null) return null;
-      const len = imagesRef.current.length;
+      const len = imageCountRef.current;
+      if (len === 0) return null;
       return (i + dir + len) % len;
     });
   }, []);
 
   if (isLoading) return <PageSkeleton />;
 
-  const activeImage = lightboxIdx !== null ? images[lightboxIdx] : null;
+  // Guard: if the list changed while the pop-up was open, close it rather than read a missing image
+  const activeImage = lightboxIdx !== null && lightboxIdx < images.length ? images[lightboxIdx] : null;
 
   // ── Shared surface tokens ────────────────────────────────────────────────
   const card: React.CSSProperties = {
@@ -180,6 +174,99 @@ const TopicDetailPage: React.FC = () => {
   const redBg        = t.isDark ? 'rgba(248,113,113,0.12)' : 'rgba(220,38,38,0.06)';
   const redBorder    = t.isDark ? 'rgba(248,113,113,0.2)'  : 'rgba(220,38,38,0.12)';
   const redColor     = t.isDark ? '#f87171'                 : '#dc2626';
+
+  // The pop-up is drawn directly on the document body, above everything else on the page
+  const viewer = activeImage ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={activeImage.title}
+      onClick={() => setLightboxIdx(null)}
+      style={{
+        position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 9999,
+        background: 'rgba(0,0,0,0.92)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12,
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          width: '100%', maxWidth: 1100,
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
+        }}
+      >
+        {/* Picture, with the controls inside its frame */}
+        <div style={{ position: 'relative', width: '100%' }}>
+          <img
+            src={`${resolveAssetUrl(activeImage.file)}`}
+            alt={activeImage.title}
+            style={{
+              display: 'block', width: '100%', maxHeight: '84vh',
+              objectFit: 'contain', borderRadius: 18, background: 'rgba(255,255,255,0.03)',
+            }}
+          />
+
+          {/* Close */}
+          <button
+            type="button"
+            onClick={() => setLightboxIdx(null)}
+            aria-label="Close image"
+            style={{
+              position: 'absolute', top: 10, right: 10,
+              width: 40, height: 40, borderRadius: '50%',
+              background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: 'pointer', color: '#fff',
+            }}>
+            <X size={20} />
+          </button>
+
+          {/* Previous and next, only when there is more than one image */}
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => cycleLightbox(-1)}
+                aria-label="Previous image"
+                style={{
+                  position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
+                  width: 44, height: 44, borderRadius: '50%',
+                  background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer', color: '#fff',
+                }}>
+                <ChevronLeft size={22} />
+              </button>
+              <button
+                type="button"
+                onClick={() => cycleLightbox(1)}
+                aria-label="Next image"
+                style={{
+                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                  width: 44, height: 44, borderRadius: '50%',
+                  background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer', color: '#fff',
+                }}>
+                <ChevronRight size={22} />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Caption and position */}
+        <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)', margin: 0, textAlign: 'center' }}>
+          {activeImage.title}
+          {images.length > 1 && lightboxIdx !== null && (
+            <span style={{ color: 'rgba(255,255,255,0.4)' }}>
+              {'  ·  '}{lightboxIdx + 1} of {images.length}
+            </span>
+          )}
+        </p>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div style={{ minHeight: '100vh', background: t.pageBg, position: 'relative' }}>
@@ -540,97 +627,8 @@ const TopicDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Full-size image pop-up (stays on this page) ── */}
-      {lightboxIdx !== null && activeImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeImage.title}
-          onClick={() => setLightboxIdx(null)}
-          style={{
-            position: 'fixed', inset: 0, zIndex: 50,
-            background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(12px)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12,
-          }}
-        >
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
-              width: '100%', maxWidth: 1100,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12,
-            }}
-          >
-            {/* Picture, with the controls inside its frame */}
-            <div style={{ position: 'relative', width: '100%' }}>
-              <img
-                src={`${resolveAssetUrl(activeImage.file)}`}
-                alt={activeImage.title}
-                style={{
-                  display: 'block', width: '100%', maxHeight: '84vh',
-                  objectFit: 'contain', borderRadius: 18, background: 'rgba(255,255,255,0.03)',
-                }}
-              />
-
-              {/* Close */}
-              <button
-                type="button"
-                onClick={() => setLightboxIdx(null)}
-                aria-label="Close image"
-                style={{
-                  position: 'absolute', top: 10, right: 10,
-                  width: 40, height: 40, borderRadius: '50%',
-                  background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  cursor: 'pointer', color: '#fff',
-                }}>
-                <X size={20} />
-              </button>
-
-              {/* Previous and next, only when there is more than one image */}
-              {images.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => cycleLightbox(-1)}
-                    aria-label="Previous image"
-                    style={{
-                      position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-                      width: 44, height: 44, borderRadius: '50%',
-                      background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      cursor: 'pointer', color: '#fff',
-                    }}>
-                    <ChevronLeft size={22} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cycleLightbox(1)}
-                    aria-label="Next image"
-                    style={{
-                      position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                      width: 44, height: 44, borderRadius: '50%',
-                      background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.2)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      cursor: 'pointer', color: '#fff',
-                    }}>
-                    <ChevronRight size={22} />
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Caption and position */}
-            <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)', margin: 0, textAlign: 'center' }}>
-              {activeImage.title}
-              {images.length > 1 && (
-                <span style={{ color: 'rgba(255,255,255,0.4)' }}>
-                  {'  ·  '}{lightboxIdx + 1} of {images.length}
-                </span>
-              )}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Full-size image pop-up, drawn on the document body */}
+      {viewer && createPortal(viewer, document.body)}
     </div>
   );
 };
