@@ -174,7 +174,7 @@ const LoadingScreen: React.FC = () => {
           animation: 'pulse-cyan 2s ease-in-out infinite',
         }}
       >
-        <GraduationCap size={24} color="#fff" strokeWidth={2} />
+        <img src="./icon.png" alt="AESA" style={{ width: 48, height: 48, borderRadius: 14, objectFit: 'contain' }} />
       </div>
 
       {/* Spinner */}
