@@ -107,7 +107,15 @@ const AuthPage: React.FC = () => {
     <div style={{ minHeight: '100vh', background: '#07090f', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px 16px', colorScheme: 'dark' }}>
       <div style={{ width: '100%', maxWidth: 420, background: '#0d1526', borderRadius: 20, border: `1px solid ${BORDER}`, padding: 28, boxShadow: '0 16px 48px rgba(0,0,0,0.4)' }}>
         <div style={{ textAlign: 'center', marginBottom: 22 }}>
-          <img src="./icon-192.png" alt="AESA logo" style={{ width: 72, height: 72, borderRadius: 16, marginBottom: 10 }} />
+          <img
+  src="./icon.png"
+  alt="AESA logo"
+  style={{
+    width: 96, height: 96, objectFit: 'contain', display: 'block', margin: '0 auto 12px',
+    padding: 8, borderRadius: 22, background: 'rgba(255,255,255,0.03)',
+    border: '1px solid rgba(255,255,255,0.08)', boxShadow: '0 8px 28px rgba(6,182,212,0.18)',
+  }}
+/>
           <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#f4f6fb', letterSpacing: '0.02em' }}>AESA</div>
           <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 2 }}>
             Learning Management System
