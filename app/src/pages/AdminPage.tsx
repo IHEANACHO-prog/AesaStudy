@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
-import { departmentApi, levelApi, authApi, courseApi } from '@/api/client';
+import { departmentApi, levelApi, authApi, courseApi, courseCatalogApi } from '@/api/client';
 import type { Department, Level } from '@/types';
 
 // UI Components
@@ -85,7 +85,7 @@ const AdminPage: React.FC = () => {
       const [depts, lvls, crs] = await Promise.all([
         departmentApi.getAll(),
         levelApi.getAll(),
-        (courseApi as any).getAll(),
+        courseCatalogApi.getAll(),
       ]);
       setDepartments(depts);
       setLevels(lvls);
