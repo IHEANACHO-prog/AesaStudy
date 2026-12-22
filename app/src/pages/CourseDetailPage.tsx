@@ -1,7 +1,10 @@
-// FIX-3: examApi now routed to /courses/:courseId/exam-manage (not inline tab)
-//         The Exams tab is removed for instructors — they access exam
-//         management via the "Manage Assessments" hero button instead.
-//         Students still see the Exams tab as before.
+// ============================================
+// CourseDetailPage — topics, lecture notes, and assessments for one course
+// PASTE TO: src/pages/CourseDetailPage.tsx (replace the whole file)
+//
+// Students: browse topics, mark them done, start the practice quiz, and take assessments.
+// Admins: additionally add and delete topics, edit content, and manage assessments.
+// ============================================
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -45,12 +48,14 @@ const gradeInfo = (pct: number) => {
   return               { label: 'Not started',  color: '#475569', glow: 'transparent'            };
 };
 
-const EXAM_CFG = {
-  self_assessment: { color: '#22d3ee', icon: '📝', label: 'Practice' },
-  test:            { color: '#a78bfa', icon: '🧪', label: 'Test'     },
+// Keys match the stored exam_type values. Anything unknown is shown as an assessment.
+const ASSESSMENT_CFG = {
   assessment:      { color: '#f59e0b', icon: '📋', label: 'Assessment' },
+  test:            { color: '#a78bfa', icon: '🧪', label: 'Test'       },
+  practice:        { color: '#22d3ee', icon: '📝', label: 'Practice'   },
+  self_assessment: { color: '#22d3ee', icon: '📝', label: 'Practice'   },
 } as const;
-type ExamType = keyof typeof EXAM_CFG;
+type AssessmentType = keyof typeof ASSESSMENT_CFG;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sub-components
@@ -219,7 +224,7 @@ const TopicRow: React.FC<TopicRowProps> = ({
             </div>
           )}
 
-          {/* INSTRUCTOR-2: Delete button */}
+          {/* Admin: delete button */}
           {hasInstructorRole && (
             <div
               onClick={e => onDeleteClick(e, topic.id)}
@@ -299,7 +304,7 @@ const TopicRow: React.FC<TopicRowProps> = ({
               <ArrowRight size={16} color="rgba(255,255,255,0.6)" />
             </Link>
 
-            {/* INSTRUCTOR-4: Edit Content button */}
+            {/* Admin: edit content */}
             {hasInstructorRole && (
               <Link to={`/courses/${courseId}/topics/${topic.id}/edit`} style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -311,7 +316,7 @@ const TopicRow: React.FC<TopicRowProps> = ({
               </Link>
             )}
 
-            {/* Student: Mark Done */}
+            {/* Student: mark done */}
             {hasStudentRole && (
               <button
                 onClick={e => onMarkDone(e, topic.id)}
@@ -353,42 +358,42 @@ type LoadError = 'not_found' | 'network' | null;
 interface TopicForm {
   name:        string;
   description: string;
-  order:       string; // string so input is controlled cleanly; parsed on submit
+  order:       string; // string so the input stays controlled; parsed on submit
 }
 
-  const defaultTopicForm: TopicForm = { name: '', description: '', order: '' };
+const defaultTopicForm: TopicForm = { name: '', description: '', order: '' };
 
-  const CourseDetailPage: React.FC = () => {
+const CourseDetailPage: React.FC = () => {
   const { courseId } = useParams<{ courseId: string }>();
   const navigate     = useNavigate();
   const { hasRole }  = useAuth();
   const t            = usePageTheme();
 
   const isInstructor = hasRole('admin'); // course management is for admins only
-  const isStudent    = true; // everyone can enrol and take assessments
+  const isStudent    = true;             // everyone can enrol and take assessments
 
   // ── Core state ─────────────────────────────────────────────────────────────
   const [course,          setCourse]          = useState<Course | null>(null);
   const [topics,          setTopics]          = useState<Topic[]>([]);
-  const [exams,           setExams]           = useState<Exam[]>([]);
+  const [assessments,     setAssessments]     = useState<Exam[]>([]);
   const [isLoading,       setIsLoading]       = useState(true);
   const [loadError,       setLoadError]       = useState<LoadError>(null);
-  const [examError,       setExamError]       = useState<string | null>(null);
+  const [assessmentError, setAssessmentError] = useState<string | null>(null);
   const [activeTab,       setActiveTab]       = useState('topics');
   const [completedTopics, setCompletedTopics] = useState<Set<number>>(new Set());
   const [expandedTopic,   setExpandedTopic]   = useState<number | null>(null);
   const [markingId,       setMarkingId]       = useState<number | null>(null);
 
-  // INSTRUCTOR-1: Create topic modal state
+  // Admin: create-topic dialog
   const [showCreateTopic, setShowCreateTopic] = useState(false);
   const [topicForm,       setTopicForm]       = useState<TopicForm>(defaultTopicForm);
   const [isCreatingTopic, setIsCreatingTopic] = useState(false);
 
-  // INSTRUCTOR-2: Delete topic confirm state
-  const [deletingTopicId,   setDeletingTopicId]   = useState<number | null>(null);
-  const [isDeletingTopic,   setIsDeletingTopic]   = useState(false);
+  // Admin: delete-topic confirmation
+  const [deletingTopicId, setDeletingTopicId] = useState<number | null>(null);
+  const [isDeletingTopic, setIsDeletingTopic] = useState(false);
 
-  // ── Load course + topics ───────────────────────────────────────────────────
+  // ── Load course and topics ─────────────────────────────────────────────────
   const loadCourseData = useCallback(async () => {
     if (!courseId) return;
     setIsLoading(true);
@@ -411,7 +416,7 @@ interface TopicForm {
       setTopics([...topicResult].sort((a, b) => ((a as any).order ?? 0) - ((b as any).order ?? 0)));
     } catch { setTopics([]); }
 
-    // FIX-1: Load persisted completions (students only)
+    // Load saved completions (students)
     if (isStudent) {
       try {
         const completionData = await topicApi.getCompleted(crsId);
@@ -419,30 +424,30 @@ interface TopicForm {
           setCompletedTopics(new Set(completionData.completed_topic_ids));
         }
       } catch {
-        // Endpoint not yet implemented — silently ignore
+        // Completions are optional; the page still works without them.
       }
     }
 
     setIsLoading(false);
   }, [courseId, isStudent]);
 
-  // ── Load exams (students only — instructors use exam-manage page) ──────────
-  const loadExams = useCallback(async () => {
+  // ── Load assessments (admins manage them on their own page) ───────────────
+  const loadAssessments = useCallback(async () => {
     if (!courseId || isInstructor) return;
-    setExamError(null);
+    setAssessmentError(null);
     try {
       const result = await examApi.getByCourse(parseInt(courseId, 10));
-      setExams(Array.isArray(result) ? result : []);
+      setAssessments(Array.isArray(result) ? result : []);
     } catch (err: any) {
-      setExamError(err?.message ?? 'Failed to load exams');
-      toast.error('Failed to load exams');
+      setAssessmentError(err?.message ?? 'Failed to load assessments');
+      toast.error('Failed to load assessments');
     }
   }, [courseId, isInstructor]);
 
   useEffect(() => { void loadCourseData(); }, [loadCourseData]);
-  useEffect(() => { void loadExams(); },     [loadExams]);
+  useEffect(() => { void loadAssessments(); }, [loadAssessments]);
 
-  // ── Mark topic complete (students) ─────────────────────────────────────────
+  // ── Mark a topic complete (students) ───────────────────────────────────────
   const handleCompleteTopic = async (e: React.MouseEvent, topicId: number) => {
     e.stopPropagation();
     if (completedTopics.has(topicId) || markingId === topicId) return;
@@ -458,7 +463,7 @@ interface TopicForm {
     }
   };
 
-  // INSTRUCTOR-1: Create topic ────────────────────────────────────────────────
+  // ── Admin: create topic ────────────────────────────────────────────────────
   const handleCreateTopic = async () => {
     if (!topicForm.name.trim()) { toast.error('Topic name is required'); return; }
     if (!courseId) return;
@@ -487,7 +492,7 @@ interface TopicForm {
     }
   };
 
-  // INSTRUCTOR-2: Delete topic ────────────────────────────────────────────────
+  // ── Admin: delete topic ────────────────────────────────────────────────────
   const handleDeleteTopic = async () => {
     if (deletingTopicId === null || !courseId) return;
     setIsDeletingTopic(true);
@@ -504,13 +509,13 @@ interface TopicForm {
     }
   };
 
-  // ── Derived ────────────────────────────────────────────────────────────────
+  // ── Derived values ─────────────────────────────────────────────────────────
   const totalCount     = topics.length;
   const completedCount = completedTopics.size;
   const progressPct    = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const grade          = gradeInfo(progressPct);
 
-  // ── Loading / error states ─────────────────────────────────────────────────
+  // ── Loading and error states ───────────────────────────────────────────────
   if (isLoading) return <PageSkeleton />;
 
   if (loadError || !course) {
@@ -566,7 +571,7 @@ interface TopicForm {
   return (
     <div style={{ minHeight: '100vh', background: t.pageBg, position: 'relative' }}>
 
-      {/* Ambient blobs */}
+      {/* Ambient background glow */}
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
         <div style={{
           position: 'absolute', top: '-15%', right: '-8%',
@@ -584,7 +589,7 @@ interface TopicForm {
 
       <div style={{ position: 'relative', maxWidth: 1024, margin: '0 auto', padding: '24px 16px 112px' }}>
 
-        {/* ── Top nav ── */}
+        {/* ── Top navigation ── */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           paddingTop: 8, marginBottom: 20,
@@ -603,7 +608,7 @@ interface TopicForm {
             Back
           </button>
 
-          {/* Student: Practice Quiz shortcut */}
+          {/* Student: practice quiz shortcut */}
           {isStudent && (
             <Link to={`/courses/${courseId}/self-assessment`} style={{
               display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px',
@@ -616,7 +621,7 @@ interface TopicForm {
             </Link>
           )}
 
-          {/* INSTRUCTOR-3: Manage assessment button */}
+          {/* Admin: manage assessments */}
           {isInstructor && (
             <button onClick={() => navigate(`/courses/${courseId}/exam-manage`)} style={{
               display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px',
@@ -679,7 +684,7 @@ interface TopicForm {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   {[
                     { icon: <Layers size={13} />,       text: `${totalCount} topic${totalCount !== 1 ? 's' : ''}` },
-                    { icon: <FileQuestion size={13} />,  text: `${exams.length} exam${exams.length !== 1 ? 's' : ''}` },
+                    { icon: <FileQuestion size={13} />, text: `${assessments.length} assessment${assessments.length !== 1 ? 's' : ''}` },
                     { icon: <GraduationCap size={13} />, text: (course as any).department?.name ?? 'Department' },
                   ].map((item, i) => (
                     <div key={i} style={{
@@ -734,9 +739,9 @@ interface TopicForm {
           }}>
             {[
               { value: 'topics', icon: <BookOpen size={16} />, label: 'Topics', count: totalCount },
-              // Exams tab only for students
+              // Assessments tab: students only (admins use Manage Assessments)
               ...(!isInstructor
-                ? [{ value: 'exams', icon: <Trophy size={16} />, label: 'Exams', count: exams.length }]
+                ? [{ value: 'exams', icon: <Trophy size={16} />, label: 'Assessments', count: assessments.length }]
                 : []),
             ].map(tab => (
               <TabsTrigger key={tab.value} value={tab.value} style={{
@@ -755,7 +760,7 @@ interface TopicForm {
 
           {/* ── Topics tab ── */}
           <TabsContent value="topics" style={{ marginTop: 20 }}>
-            {/* INSTRUCTOR-1: Add Topic header button */}
+            {/* Admin: add topic */}
             {isInstructor && (
               <div style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -786,10 +791,10 @@ interface TopicForm {
             {totalCount === 0 ? (
               <EmptyState
                 icon={<BookOpen size={28} color={t.textTer} />}
-                title="No courses yet"
+                title="No topics yet"
                 description={isInstructor
                   ? 'Click "Add Topic" above to create the first topic for this course.'
-                  : 'Topics for this course haven\'t been added yet. Check back soon.'}
+                  : "Topics for this course haven't been added yet. Check back soon."}
               />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -810,7 +815,7 @@ interface TopicForm {
                   />
                 ))}
 
-                {/* Student: Practice quiz CTA */}
+                {/* Student: practice quiz call to action */}
                 {isStudent && (
                   <div style={{
                     position: 'relative', overflow: 'hidden', borderRadius: 24,
@@ -853,19 +858,19 @@ interface TopicForm {
             )}
           </TabsContent>
 
-          {/* ── Exams tab (students only) ── */}
+          {/* ── Assessments tab (students only) ── */}
           {!isInstructor && (
             <TabsContent value="exams" style={{ marginTop: 20 }}>
-              {examError && (
+              {assessmentError && (
                 <div style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   gap: 16, padding: 16, borderRadius: 16, marginBottom: 16,
                   background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)',
                 }}>
                   <p style={{ fontSize: '0.875rem', color: '#f87171', margin: 0 }}>
-                    ⚠️ {examError}
+                    ⚠️ {assessmentError}
                   </p>
-                  <button onClick={() => void loadExams()} style={{
+                  <button onClick={() => void loadAssessments()} style={{
                     display: 'flex', alignItems: 'center', gap: 6, padding: '6px 16px',
                     borderRadius: 10, fontSize: '0.75rem', fontWeight: 700,
                     background: 'rgba(239,68,68,0.1)', color: '#f87171',
@@ -876,7 +881,7 @@ interface TopicForm {
                 </div>
               )}
 
-              {exams.length === 0 && !examError ? (
+              {assessments.length === 0 && !assessmentError ? (
                 <EmptyState
                   icon={<Lock size={28} color={t.textTer} />}
                   title="No assessment published yet"
@@ -888,16 +893,16 @@ interface TopicForm {
                   gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
                   gap: 16,
                 }}>
-                  {exams.map(exam => {
-                    const type  = (exam.exam_type as ExamType) in EXAM_CFG
-                      ? (exam.exam_type as ExamType)
+                  {assessments.map(assessment => {
+                    const type: AssessmentType = (assessment.exam_type as AssessmentType) in ASSESSMENT_CFG
+                      ? (assessment.exam_type as AssessmentType)
                       : 'assessment';
-                    const cfg    = EXAM_CFG[type];
-                    const qCount = (exam as any).question_count ?? 0;
+                    const cfg       = ASSESSMENT_CFG[type];
+                    const qCount    = (assessment as any).question_count ?? 0;
                     const accentBg  = t.isDark ? `${cfg.color}14` : `${cfg.color}0f`;
                     const accentBdr = `${cfg.color}30`;
                     return (
-                      <div key={exam.id} style={{
+                      <div key={assessment.id} style={{
                         position: 'relative', overflow: 'hidden',
                         borderRadius: 20, border: `1px solid ${t.cardBorder}`,
                         background: t.cardBg, transition: 'all 0.2s ease',
@@ -929,24 +934,24 @@ interface TopicForm {
                           <h3 style={{
                             fontWeight: 700, fontSize: '0.875rem', color: t.textPri,
                             lineHeight: 1.4, marginBottom: 14,
-                          }}>{exam.title}</h3>
+                          }}>{assessment.title}</h3>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
                             <span style={{
                               display: 'flex', alignItems: 'center', gap: 6,
                               padding: '6px 10px', borderRadius: 999, fontSize: '0.75rem',
                               background: t.inputBg, border: `1px solid ${t.border}`, color: t.textSec,
                             }}>
-                              <Clock size={11} />{exam.duration_mins}m
+                              <Clock size={11} />{assessment.duration_mins} min
                             </span>
                             <span style={{
                               display: 'flex', alignItems: 'center', gap: 6,
                               padding: '6px 10px', borderRadius: 999, fontSize: '0.75rem',
                               background: t.inputBg, border: `1px solid ${t.border}`, color: t.textSec,
                             }}>
-                              🏆 {exam.total_marks} marks
+                              🏆 {assessment.total_marks} marks
                             </span>
                           </div>
-                          <Link to={`/courses/${courseId}/exam/${exam.id}`} style={{
+                          <Link to={`/courses/${courseId}/exam/${assessment.id}`} style={{
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             gap: 8, width: '100%', padding: '12px', borderRadius: 12,
                             textDecoration: 'none', fontWeight: 700, fontSize: '0.875rem',
@@ -968,7 +973,7 @@ interface TopicForm {
         </Tabs>
       </div>
 
-      {/* ══ Create Topic Modal ══ */}
+      {/* ══ Add Topic dialog (admins) ══ */}
       <Dialog
         open={showCreateTopic}
         onOpenChange={open => { if (!isCreatingTopic) setShowCreateTopic(open); }}
@@ -1065,7 +1070,7 @@ interface TopicForm {
         </DialogContent>
       </Dialog>
 
-      {/* ══ Delete Topic Confirm Modal ══ */}
+      {/* ══ Delete topic confirmation (admins) ══ */}
       <Dialog
         open={deletingTopicId !== null}
         onOpenChange={() => { if (!isDeletingTopic) setDeletingTopicId(null); }}
