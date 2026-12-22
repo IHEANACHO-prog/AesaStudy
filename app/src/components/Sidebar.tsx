@@ -216,7 +216,7 @@ const SidebarContent: React.FC<{ onNavigate: () => void }> = ({ onNavigate }) =>
               flexShrink: 0,
             }}
           >
-            <GraduationCap size={18} color="#fff" strokeWidth={2.2} />
+            <img src="./icon.png" alt="AESA" style={{ width: 38, height: 38, borderRadius: 11, objectFit: 'contain' }} />
           </div>
           <div>
             <div
