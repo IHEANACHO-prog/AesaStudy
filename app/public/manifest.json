@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "AESA Learning Management System",
+  "name": "AESA | Learning Management System",
   "short_name": "AESAStudy",
   "description": "Browse courses, study topic notes and media, take assessments and practice quizzes, and track your academic progress.",
   "start_url": "./#/login",
