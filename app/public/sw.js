@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'aesastudy-shell-v3';
+const CACHE_VERSION = 'aesastudy-shell-v4';
 const BASE_PATH = new URL('./', self.location.href).pathname;
 const APP_SHELL = [
   BASE_PATH,
